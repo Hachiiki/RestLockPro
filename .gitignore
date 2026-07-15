@@ -1,0 +1,28 @@
+## Build output
+out/
+bin/
+obj/
+
+## Graph analysis
+graphify-out/
+
+## Tests
+tests/
+
+## Dotnet install scripts
+dotnet-install.ps1
+dotnet-install-new.ps1
+
+## VS / IDE
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+## .NET
+*.deps.json
+*.runtimeconfig.json
+*.FileListAbsolute.txt
+*.nuget.dgspec.json
+project.assets.json

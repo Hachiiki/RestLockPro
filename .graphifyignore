@@ -1,0 +1,8 @@
+obj/
+bin/
+*.deps.json
+*.runtimeconfig.json
+*.FileListAbsolute.txt
+*.nuget.dgspec.json
+project.assets.json
+dotnet-install.ps1

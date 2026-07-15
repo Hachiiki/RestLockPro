@@ -1,0 +1,115 @@
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
+using RestLock.Core.Interfaces;
+using RestLock.Models;
+using RestLock.Services.Interfaces;
+using RestLock.UI.Views;
+using System.Windows;
+
+namespace RestLock.UI.ViewModels;
+
+public partial class PreviewDashboardViewModel : ObservableObject
+{
+    private readonly IServiceProvider _serviceProvider;
+    private readonly List<Window> _openPreviews = new();
+
+    public PreviewDashboardViewModel(IServiceProvider serviceProvider)
+    {
+        _serviceProvider = serviceProvider;
+    }
+
+    [RelayCommand]
+    private void PreviewLockScreen()
+    {
+        var monitorDetector = _serviceProvider.GetRequiredService<IMonitorDetector>();
+        var screens = monitorDetector.GetAllMonitors();
+
+        foreach (var screen in screens)
+        {
+            var vm = new LockScreenViewModel(
+                _serviceProvider.GetRequiredService<ISystemShutdownService>(),
+                _serviceProvider.GetRequiredService<ILockStateManager>(),
+                LockScreenMessageType.Normal)
+            {
+                IsPreviewMode = true
+            };
+
+            var window = new LockScreenWindow(previewMode: true);
+            window.DataContext = vm;
+            vm.RequestClose = () => window.Close();
+
+            window.Left = screen.Left;
+            window.Top = screen.Top;
+            window.Width = screen.Width;
+            window.Height = screen.Height;
+            window.WindowState = WindowState.Maximized;
+            window.WindowStyle = WindowStyle.None;
+            window.ResizeMode = ResizeMode.NoResize;
+            window.ShowInTaskbar = false;
+
+            window.Show();
+            _openPreviews.Add(window);
+        }
+    }
+
+    [RelayCommand]
+    private void PreviewWarning10Min()
+    {
+        var vm = new WarningViewModel("You have 10 minutes left.", "Please finish what you're doing.")
+        {
+            IsPreviewMode = true
+        };
+        var window = new WarningWindow();
+        window.DataContext = vm;
+        vm.RequestClose = () => window.Close();
+        window.Show();
+        _openPreviews.Add(window);
+    }
+
+    [RelayCommand]
+    private void PreviewWarning5Min()
+    {
+        var vm = new WarningViewModel("5 minutes left.", "Start wrapping things up.")
+        {
+            IsPreviewMode = true
+        };
+        var window = new WarningWindow();
+        window.DataContext = vm;
+        vm.RequestClose = () => window.Close();
+        window.Show();
+        _openPreviews.Add(window);
+    }
+
+    [RelayCommand]
+    private void PreviewCountdown()
+    {
+        var vm = new CountdownViewModel { IsPreviewMode = true };
+        var window = new CountdownWindow(previewMode: true);
+        window.DataContext = vm;
+        vm.RequestClose = () => window.Close();
+        window.Show();
+        _openPreviews.Add(window);
+    }
+
+    [RelayCommand]
+    private void PreviewUnlock()
+    {
+        var vm = new UnlockViewModel { IsPreviewMode = true };
+        var window = new UnlockOverlay(previewMode: true);
+        window.DataContext = vm;
+        vm.RequestClose = () => window.Close();
+        window.Show();
+        _openPreviews.Add(window);
+    }
+
+    [RelayCommand]
+    private void CloseAll()
+    {
+        foreach (var w in _openPreviews.ToList())
+        {
+            w.Close();
+        }
+        _openPreviews.Clear();
+    }
+}

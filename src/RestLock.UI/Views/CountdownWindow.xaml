@@ -1,0 +1,70 @@
+<Window x:Class="RestLock.UI.Views.CountdownWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="RestLock Countdown" WindowState="Maximized"
+        WindowStyle="None" ResizeMode="NoResize" 
+        Topmost="True" ShowInTaskbar="False"
+        Background="Black" Foreground="White">
+    <Canvas x:Name="canvasRoot" Background="White">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <TextBlock Text="Rest time begins in" 
+                       FontSize="48" FontWeight="Light" 
+                       HorizontalAlignment="Center" Margin="0,0,0,20"
+                       Foreground="#AAAAAA"/>
+            
+            <TextBlock Text="{Binding SecondsRemaining}" 
+                       FontSize="150" FontWeight="Bold" 
+                       HorizontalAlignment="Center"
+                       Foreground="White"/>
+        </StackPanel>
+
+        <!-- Preview Controls -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20"
+                    Visibility="{Binding IsPreviewMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Button Content="Start Countdown"
+                    Click="OnStartCountdownClick"
+                    Width="160" Height="40" FontSize="14" Margin="0,0,10,0"
+                    Background="#007ACC" Foreground="White"
+                    BorderThickness="0" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="20">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#0089E0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+
+            <Button Content="Close"
+                    Command="{Binding CloseCommand}"
+                    Width="120" Height="40" FontSize="14"
+                    Background="#6B0000" Foreground="White"
+                    BorderThickness="0" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="20">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Background" Value="#8B0000"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </StackPanel>
+    </Grid>
+</Canvas>
+</Window>
