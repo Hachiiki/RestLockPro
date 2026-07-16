@@ -20,7 +20,24 @@ public partial class PreviewDashboardViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void PreviewLockScreen()
+    private void PreviewLockScreenNormal()
+    {
+        ShowLockScreen(LockScreenMessageType.Normal);
+    }
+
+    [RelayCommand]
+    private void PreviewLockScreenRestartDetected()
+    {
+        ShowLockScreen(LockScreenMessageType.RestartDetected);
+    }
+
+    [RelayCommand]
+    private void PreviewLockScreenShutdownReturn()
+    {
+        ShowLockScreen(LockScreenMessageType.ShutdownAndReturn);
+    }
+
+    private void ShowLockScreen(LockScreenMessageType messageType)
     {
         var monitorDetector = _serviceProvider.GetRequiredService<IMonitorDetector>();
         var screens = monitorDetector.GetAllMonitors();
@@ -30,7 +47,7 @@ public partial class PreviewDashboardViewModel : ObservableObject
             var vm = new LockScreenViewModel(
                 _serviceProvider.GetRequiredService<ISystemShutdownService>(),
                 _serviceProvider.GetRequiredService<ILockStateManager>(),
-                LockScreenMessageType.Normal)
+                messageType)
             {
                 IsPreviewMode = true
             };

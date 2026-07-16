@@ -4,9 +4,21 @@
         Title="RestLock Countdown" WindowState="Maximized"
         WindowStyle="None" ResizeMode="NoResize" 
         Topmost="True" ShowInTaskbar="False"
-        Background="Black" Foreground="White">
-    <Canvas x:Name="canvasRoot" Background="White">
-    <Grid>
+        FontFamily="Segoe UI"
+        Background="#0F0F13" Foreground="White">
+    <Window.Resources>
+        <DropShadowEffect x:Key="TextShadow" BlurRadius="10" Opacity="0.5" ShadowDepth="2" Direction="315" Color="Black"/>
+    </Window.Resources>
+    
+    <Grid x:Name="canvasRoot">
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF0B0B0E" Offset="0.0" />
+                <GradientStop Color="#FF1A1A24" Offset="0.5" />
+                <GradientStop Color="#FF0B0B0E" Offset="1.0" />
+            </LinearGradientBrush>
+        </Grid.Background>
+        
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
@@ -16,55 +28,73 @@
             <TextBlock Text="Rest time begins in" 
                        FontSize="48" FontWeight="Light" 
                        HorizontalAlignment="Center" Margin="0,0,0,20"
-                       Foreground="#AAAAAA"/>
+                       Foreground="#FFAAAAAA"/>
             
             <TextBlock Text="{Binding SecondsRemaining}" 
-                       FontSize="150" FontWeight="Bold" 
+                       FontSize="180" FontWeight="SemiBold" 
                        HorizontalAlignment="Center"
-                       Foreground="White"/>
+                       Foreground="#FFD700" Effect="{StaticResource TextShadow}"/>
         </StackPanel>
 
         <!-- Preview Controls -->
-        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,20"
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,40"
                     Visibility="{Binding IsPreviewMode, Converter={StaticResource BooleanToVisibilityConverter}}">
             <Button Content="Start Countdown"
                     Click="OnStartCountdownClick"
-                    Width="160" Height="40" FontSize="14" Margin="0,0,10,0"
-                    Background="#007ACC" Foreground="White"
-                    BorderThickness="0" Cursor="Hand">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="20">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
+                    Width="160" Height="44" FontSize="15" Margin="0,0,20,0"
+                    Foreground="#111111" Cursor="Hand" BorderThickness="0">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background">
+                            <Setter.Value>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#FFFFD700" Offset="0"/>
+                                    <GradientStop Color="#FFFFC400" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Setter.Value>
+                        </Setter>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="22">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#0089E0"/>
+                                <Setter Property="Background" Value="#FFFFE44D"/>
                             </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Button.Template>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
             </Button>
 
             <Button Content="Close"
                     Command="{Binding CloseCommand}"
-                    Width="120" Height="40" FontSize="14"
-                    Background="#6B0000" Foreground="White"
-                    BorderThickness="0" Cursor="Hand">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="20">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
+                    Width="140" Height="44" FontSize="15"
+                    Foreground="White" Cursor="Hand">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="#33FFFFFF"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="22">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#8B0000"/>
+                                <Setter Property="Background" Value="#55FFFFFF"/>
                             </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Button.Template>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
             </Button>
         </StackPanel>
     </Grid>
-</Canvas>
 </Window>

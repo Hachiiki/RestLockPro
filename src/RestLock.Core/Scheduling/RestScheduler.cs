@@ -13,9 +13,16 @@ public class RestScheduler : IScheduler
     public event Action<WarningLevel>? WarningTriggered;
     public event Action? LockTriggered;
     public event Action? UnlockTriggered;
+    public event Action<int>? BreakTriggered;
 
     private WarningLevel _currentWarningLevel = WarningLevel.None;
     private bool _isCurrentlyLocked = false;
+
+    private DateTime? _snoozeUntil;
+    private DateTime? _nextBreakTime;
+    private int _usesRemaining = -1;
+
+    public int SnoozeUsesRemaining => _usesRemaining;
 
     public RestScheduler(ITimeProvider timeProvider, ISettingsRepository settingsRepository)
     {
@@ -46,6 +53,17 @@ public class RestScheduler : IScheduler
         _cts?.Cancel();
     }
 
+    public void SnoozeWarning()
+    {
+        var settings = _settingsRepository.LoadSettings();
+        if (_usesRemaining > 0 && settings.EnableSnooze)
+        {
+            _usesRemaining--;
+            _snoozeUntil = _timeProvider.Now.AddMinutes(settings.SnoozeDurationMinutes);
+            _currentWarningLevel = WarningLevel.None;
+        }
+    }
+
     public void SyncLockState(bool isLocked)
     {
         _isCurrentlyLocked = isLocked;
@@ -54,10 +72,21 @@ public class RestScheduler : IScheduler
     private void CheckSchedule()
     {
         var settings = _settingsRepository.LoadSettings();
-        var schedule = settings.Schedule;
         var now = _timeProvider.TimeOfDay;
+        var dayOfWeek = _timeProvider.Now.DayOfWeek;
 
-        bool isLockPeriod = IsInLockPeriod(now, schedule);
+        DailySchedule activeSchedule;
+        if (settings.Schedule.Overrides.TryGetValue(dayOfWeek, out var overrideSchedule) && overrideSchedule.IsOverride)
+        {
+            activeSchedule = overrideSchedule;
+        }
+        else
+        {
+            bool isWeekend = dayOfWeek == DayOfWeek.Saturday || dayOfWeek == DayOfWeek.Sunday;
+            activeSchedule = isWeekend ? settings.WeekendSchedule : settings.WeekdaySchedule;
+        }
+
+        bool isLockPeriod = IsInLockPeriod(now, activeSchedule);
 
         if (isLockPeriod)
         {
@@ -65,6 +94,7 @@ public class RestScheduler : IScheduler
             {
                 _isCurrentlyLocked = true;
                 _currentWarningLevel = WarningLevel.None;
+                _nextBreakTime = null;
                 LockTriggered?.Invoke();
             }
         }
@@ -73,16 +103,43 @@ public class RestScheduler : IScheduler
             if (_isCurrentlyLocked)
             {
                 _isCurrentlyLocked = false;
+                _snoozeUntil = null;
+                _nextBreakTime = null;
+                _usesRemaining = settings.MaxSnoozePerSession;
                 UnlockTriggered?.Invoke();
             }
             else
             {
-                CheckWarnings(now, schedule);
+                if (_usesRemaining == -1)
+                {
+                    _usesRemaining = settings.MaxSnoozePerSession;
+                }
+                CheckWarnings(now, activeSchedule);
+                CheckBreaks(settings);
             }
         }
     }
 
-    private bool IsInLockPeriod(TimeOnly now, RestSchedule schedule)
+    private void CheckBreaks(AppSettings settings)
+    {
+        if (!settings.EnableBreaks)
+        {
+            _nextBreakTime = null;
+            return;
+        }
+
+        if (!_nextBreakTime.HasValue)
+        {
+            _nextBreakTime = _timeProvider.Now.AddMinutes(settings.WorkIntervalMinutes);
+        }
+        else if (_timeProvider.Now >= _nextBreakTime.Value)
+        {
+            BreakTriggered?.Invoke(settings.BreakDurationMinutes);
+            _nextBreakTime = _timeProvider.Now.AddMinutes(settings.WorkIntervalMinutes + settings.BreakDurationMinutes);
+        }
+    }
+
+    private bool IsInLockPeriod(TimeOnly now, DailySchedule schedule)
     {
         if (schedule.WorkEndsAt <= schedule.RestEndsAt)
         {
@@ -96,8 +153,13 @@ public class RestScheduler : IScheduler
         }
     }
 
-    private void CheckWarnings(TimeOnly now, RestSchedule schedule)
+    private void CheckWarnings(TimeOnly now, DailySchedule schedule)
     {
+        if (_snoozeUntil.HasValue && _timeProvider.Now < _snoozeUntil.Value)
+        {
+            return; // Snoozed
+        }
+
         // Calculate time remaining until lock
         TimeSpan timeUntilLock;
         if (now <= schedule.WorkEndsAt)

@@ -7,8 +7,12 @@ public interface IScheduler
     event Action<WarningLevel> WarningTriggered;
     event Action LockTriggered;
     event Action UnlockTriggered;
+    event Action<int> BreakTriggered;
 
     Task StartAsync(CancellationToken cancellationToken = default);
     void Stop();
     void SyncLockState(bool isLocked);
+
+    int SnoozeUsesRemaining { get; }
+    void SnoozeWarning();
 }

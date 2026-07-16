@@ -77,7 +77,7 @@ public partial class App : Application
         if (!settings.IsConfigured)
         {
             var vm = _host.Services.GetRequiredService<SettingsViewModel>();
-            var window = new RestLock.UI.Views.SettingsWindow { DataContext = vm };
+            var window = new RestLock.UI.Views.SettingsWindow(vm);
             vm.RequestClose = () => window.Close();
             window.Show();
         }

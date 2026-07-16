@@ -5,160 +5,276 @@
         WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
         Topmost="True" ShowInTaskbar="False"
         WindowStartupLocation="Manual"
-        Background="Black" Foreground="White">
-    <Canvas x:Name="canvasRoot" Background="White">
+        FontFamily="Segoe UI"
+        Background="#0F0F13" Foreground="White">
+    <Window.Resources>
+        <DropShadowEffect x:Key="TextShadow" BlurRadius="10" Opacity="0.5" ShadowDepth="2" Direction="315" Color="Black"/>
+    </Window.Resources>
+    
+    <Grid x:Name="canvasRoot">
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF0B0B0E" Offset="0.0" />
+                <GradientStop Color="#FF1A1A24" Offset="0.5" />
+                <GradientStop Color="#FF0B0B0E" Offset="1.0" />
+            </LinearGradientBrush>
+        </Grid.Background>
 
-    <Grid>
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <!-- Icon/Logo Placeholder (Optional, we can use a sleek vector path if we want) -->
+            <Path Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4M11,7V13H17V11H13V7H11Z"
+                  Fill="#FFD700" Stretch="Uniform" Width="64" Height="64" Margin="0,0,0,20" Opacity="0.8">
+                <Path.Effect>
+                    <DropShadowEffect BlurRadius="20" Color="#FFD700" Opacity="0.4" ShadowDepth="0"/>
+                </Path.Effect>
+            </Path>
+
             <TextBlock Text="{Binding Message}" 
-                       FontSize="64" FontWeight="Bold" 
-                       HorizontalAlignment="Center" Margin="0,0,0,20"
+                       FontSize="72" FontWeight="SemiBold" 
+                       HorizontalAlignment="Center" Margin="0,0,0,10"
                        TextAlignment="Center"
-                       Foreground="White"/>
+                       Foreground="White"
+                       Effect="{StaticResource TextShadow}"/>
                        
             <TextBlock Text="{Binding SubMessage}" 
-                       FontSize="32" FontWeight="Light" 
+                       FontSize="28" FontWeight="Light" 
                        HorizontalAlignment="Center" Margin="0,0,0,60"
                        TextAlignment="Center"
-                       Foreground="#CCCCCC"/>
+                       Foreground="#FFAAAAAA"/>
                        
             <Button Content="Shut Down" 
                     Command="{Binding ShutdownCommand}"
                     Visibility="{Binding ShowShutdownButton, Converter={StaticResource BooleanToVisibilityConverter}}"
-                    Width="200" Height="60" FontSize="24"
+                    Width="240" Height="64" FontSize="24" FontWeight="Medium"
                     HorizontalAlignment="Center"
-                    Background="#333333" Foreground="White"
-                    BorderThickness="0" Cursor="Hand">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" CornerRadius="30">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
+                    Foreground="White"
+                    BorderThickness="1" BorderBrush="#33FFFFFF" Cursor="Hand">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Setter Property="Background" Value="#1AFFFFFF"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" 
+                                            BorderBrush="{TemplateBinding BorderBrush}"
+                                            BorderThickness="{TemplateBinding BorderThickness}"
+                                            CornerRadius="32">
+                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#444444"/>
+                                <Setter Property="Background" Value="#33FFFFFF"/>
+                                <Setter Property="BorderBrush" Value="#66FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter Property="Background" Value="#222222"/>
+                                <Setter Property="Background" Value="#0FFFFFFF"/>
                             </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Button.Template>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
             </Button>
 
             <!-- Upgrade Link -->
-            <TextBlock
-                       Visibility="{Binding ShowUpgradeLink, Converter={StaticResource BooleanToVisibilityConverter}}"
-                       FontSize="14" Foreground="#FFD700"
-                       HorizontalAlignment="Center" Margin="0,40,0,0"
+            <TextBlock Visibility="{Binding ShowUpgradeLink, Converter={StaticResource BooleanToVisibilityConverter}}"
+                       FontSize="15"
+                       HorizontalAlignment="Center" Margin="0,50,0,0"
                        Cursor="Hand">
                 <TextBlock.Inlines>
-                    <Run Text="Want to unlocked?" Foreground="#AAAAAA" FontSize="12"/>
-                    <Run Text="  RestLock Pro Available  "/>
-                    <Run Text="&#x2192;" FontSize="12"/>
+                    <Run Text="Want to unlock earlier?" Foreground="#AAFFFFFF" />
+                    <Run Text="  RestLock Pro Available  " Foreground="#FFD700" FontWeight="SemiBold"/>
+                    <Run Text="&#x2192;" Foreground="#FFD700"/>
                 </TextBlock.Inlines>
                 <TextBlock.InputBindings>
                     <MouseBinding Gesture="LeftClick" Command="{Binding UpgradeCommand}"/>
                 </TextBlock.InputBindings>
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Opacity" Value="0.8"/>
+                        <Style.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Opacity" Value="1.0"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
             </TextBlock>
         </StackPanel>
 
         <!-- Upgrade Overlay -->
         <Grid Visibility="{Binding ShowUpgradeOverlay, Converter={StaticResource BooleanToVisibilityConverter}}">
-            <Border Background="#CC000000"/>
+            <!-- Glassmorphism backdrop -->
+            <Border Background="#D9000000"/>
 
-            <Border Background="#1E1E1E" BorderBrush="#FFD700" BorderThickness="1"
-                    CornerRadius="10" Width="400" Height="320"
+            <Border BorderBrush="#44FFFFFF" BorderThickness="1"
+                    CornerRadius="16" Width="420" Height="340"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Grid Margin="25">
-
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#DD1A1A24" Offset="0"/>
+                        <GradientStop Color="#DD0B0B0E" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="30" Color="Black" Opacity="0.6" ShadowDepth="10"/>
+                </Border.Effect>
+                
+                <Grid Margin="30">
                     <!-- Features Panel -->
                     <StackPanel Visibility="{Binding ShowUpgradeFeatures, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Width="360">
                         <TextBlock Text="RestLock Pro"
-                                   FontSize="26" FontWeight="Bold"
-                                   Foreground="#FFD700"
-                                   HorizontalAlignment="Center" Margin="0,0,0,15"/>
-
-                        <TextBlock FontSize="14" Foreground="#CCCCCC" Margin="0,0,0,5">
-                            <Run Text="&#x2713; " Foreground="#00CC66"/><Run Text="Bypass the lock screen"/><LineBreak/>
-                            <Run Text="&#x2713; " Foreground="#00CC66"/><Run Text="Add timer on warning"/><LineBreak/>
-                            <Run Text="&#x2713; " Foreground="#00CC66"/><Run Text="All for just "/><Run Text="&#x20B1;99.99" Foreground="#FFD700" FontWeight="Bold"/><Run Text="!"/>
+                                   FontSize="32" FontWeight="Bold"
+                                   HorizontalAlignment="Center" Margin="0,0,0,25">
+                            <TextBlock.Foreground>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#FFFFD700" Offset="0"/>
+                                    <GradientStop Color="#FFFFAA00" Offset="1"/>
+                                </LinearGradientBrush>
+                            </TextBlock.Foreground>
                         </TextBlock>
+
+                        <StackPanel Margin="20,0,0,25">
+                            <TextBlock FontSize="16" Foreground="#DDDDDD" Margin="0,0,0,12">
+                                <Run Text="&#x2713; " Foreground="#00E676" FontWeight="Bold"/><Run Text="Bypass the lock screen"/>
+                            </TextBlock>
+                            <TextBlock FontSize="16" Foreground="#DDDDDD" Margin="0,0,0,12">
+                                <Run Text="&#x2713; " Foreground="#00E676" FontWeight="Bold"/><Run Text="Add timer on warning"/>
+                            </TextBlock>
+                            <TextBlock FontSize="16" Foreground="#DDDDDD">
+                                <Run Text="&#x2713; " Foreground="#00E676" FontWeight="Bold"/><Run Text="All for just "/><Run Text="&#x20B1;99.99" Foreground="#FFD700" FontWeight="Bold"/><Run Text="!"/>
+                            </TextBlock>
+                        </StackPanel>
 
                         <Button Content="Become a Pro Member to Unlock"
                                 Command="{Binding BecomeProCommand}"
-                                Width="260" Height="40" FontSize="13" FontWeight="Bold"
-                                HorizontalAlignment="Center" Margin="0,20,0,0"
-                                Background="#FFD700" Foreground="#1E1E1E"
-                                BorderThickness="0" Cursor="Hand">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="20">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
+                                Height="48" FontSize="15" FontWeight="Bold"
+                                HorizontalAlignment="Stretch" Margin="0,0,0,15"
+                                Foreground="#111111" Cursor="Hand" BorderThickness="0">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Background">
+                                        <Setter.Value>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#FFFFD700" Offset="0"/>
+                                                <GradientStop Color="#FFFFC400" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="24">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#FFE44D"/>
+                                            <Setter Property="Background">
+                                                <Setter.Value>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                        <GradientStop Color="#FFFFE44D" Offset="0"/>
+                                                        <GradientStop Color="#FFFFD700" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Setter.Value>
+                                            </Setter>
                                         </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter Property="Background" Value="#FFAA00"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                         </Button>
 
                         <Button Content="Dismiss"
                                 Command="{Binding DismissUpgradeCommand}"
-                                Width="120" Height="30" FontSize="12"
-                                HorizontalAlignment="Center" Margin="0,10,0,0"
-                                Background="Transparent" Foreground="#666666"
-                                BorderThickness="0" Cursor="Hand"/>
+                                Height="36" FontSize="14"
+                                HorizontalAlignment="Center" Width="100"
+                                Foreground="#888888" Cursor="Hand" Background="Transparent" BorderThickness="0">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="Transparent" CornerRadius="18">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Foreground" Value="#CCCCCC"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                     </StackPanel>
 
                     <!-- Processing Panel -->
                     <StackPanel Visibility="{Binding ShowUpgradeProcessing, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                                HorizontalAlignment="Center" VerticalAlignment="Center" Width="360">
                         <TextBlock Text="RestLock Pro"
-                                   FontSize="26" FontWeight="Bold"
+                                   FontSize="32" FontWeight="Bold"
                                    Foreground="#FFD700"
-                                   HorizontalAlignment="Center" Margin="0,0,0,20"/>
+                                   HorizontalAlignment="Center" Margin="0,0,0,30"/>
 
-                        <Border Background="#333333" CornerRadius="4" Height="20" Width="300"
-                                Margin="0,0,0,15">
-                            <Border CornerRadius="4" Background="#FFD700"
-                                    HorizontalAlignment="Left"
-                                    Width="{Binding UpgradeProgress}"/>
+                        <Border Background="#222222" CornerRadius="6" Height="12" Width="320" Margin="0,0,0,25" BorderThickness="1" BorderBrush="#444444">
+                            <Border CornerRadius="5" HorizontalAlignment="Left" Width="{Binding UpgradeProgress}">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#FFFFD700" Offset="0"/>
+                                        <GradientStop Color="#FFFFAA00" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                            </Border>
                         </Border>
 
                         <TextBlock Text="{Binding UpgradeStatusText}"
-                                   FontSize="14" Foreground="#CCCCCC"
-                                   HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                                   FontSize="15" Foreground="#BBBBBB"
+                                   HorizontalAlignment="Center" Margin="0,0,0,20"/>
 
                         <TextBlock Text="{Binding UpgradePunchline}"
                                    Visibility="{Binding UpgradeCompleted, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                   FontSize="16" FontWeight="Bold"
-                                   Foreground="#FF6B6B"
-                                   HorizontalAlignment="Center" Margin="0,0,0,15"
+                                   FontSize="18" FontWeight="SemiBold"
+                                   Foreground="#FF5252"
+                                   HorizontalAlignment="Center" Margin="0,0,0,25"
                                    TextWrapping="Wrap" TextAlignment="Center"/>
 
                         <Button Content="Dismiss"
                                 Command="{Binding DismissUpgradeCommand}"
                                 Visibility="{Binding UpgradeCompleted, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                Width="120" Height="35" FontSize="14"
-                                HorizontalAlignment="Center"
-                                Background="#333333" Foreground="White"
-                                BorderThickness="0" Cursor="Hand">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="20">
-                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                    </Border>
-                                    <ControlTemplate.Triggers>
+                                Height="44" FontSize="15" FontWeight="Medium"
+                                HorizontalAlignment="Stretch" Margin="20,0,20,0"
+                                Foreground="White" Cursor="Hand">
+                            <Button.Style>
+                                <Style TargetType="Button">
+                                    <Setter Property="Background" Value="#333333"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" CornerRadius="22">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
                                             <Setter Property="Background" Value="#444444"/>
                                         </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
+                                        <Trigger Property="IsPressed" Value="True">
+                                            <Setter Property="Background" Value="#222222"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
                         </Button>
                     </StackPanel>
 
@@ -166,5 +282,4 @@
             </Border>
         </Grid>
     </Grid>
-</Canvas>
 </Window>

@@ -64,8 +64,7 @@ public class TrayIconManager : IDisposable
             }
 
             var vm = _serviceProvider.GetRequiredService<SettingsViewModel>();
-            var newWindow = new RestLock.UI.Views.SettingsWindow { DataContext = vm };
-            vm.RequestClose = () => newWindow.Close();
+            var newWindow = new RestLock.UI.Views.SettingsWindow(vm);
             newWindow.Show();
         });
     }

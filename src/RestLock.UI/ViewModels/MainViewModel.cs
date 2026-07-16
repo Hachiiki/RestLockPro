@@ -12,19 +12,41 @@ public class MainViewModel
     private readonly IScheduler _scheduler;
     private readonly ILockStateManager _lockStateManager;
     private readonly IServiceProvider _serviceProvider;
+    private readonly IAudioService _audioService;
+    private readonly ISettingsRepository _settingsRepo;
 
     public MainViewModel(
-        IScheduler scheduler, 
+        IScheduler scheduler,
         ILockStateManager lockStateManager,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider,
+        IAudioService audioService,
+        ISettingsRepository settingsRepo)
     {
         _scheduler = scheduler;
         _lockStateManager = lockStateManager;
         _serviceProvider = serviceProvider;
+        _audioService = audioService;
+        _settingsRepo = settingsRepo;
 
         _scheduler.WarningTriggered += OnWarningTriggered;
         _scheduler.LockTriggered += OnLockTriggered;
         _scheduler.UnlockTriggered += OnUnlockTriggered;
+        _scheduler.BreakTriggered += OnBreakTriggered;
+    }
+
+    private void OnBreakTriggered(int breakDurationMinutes)
+    {
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            CloseWindowsOfType<BreakReminderWindow>();
+
+            var vm = new BreakReminderViewModel(breakDurationMinutes);
+            var window = new BreakReminderWindow();
+            window.DataContext = vm;
+            vm.RequestClose = () => window.Close();
+            window.Show();
+            vm.Start();
+        });
     }
 
     private void OnWarningTriggered(WarningLevel level)
@@ -34,16 +56,21 @@ public class MainViewModel
             // Close any existing warning windows first
             CloseWindowsOfType<WarningWindow>();
             
+            var settings = _settingsRepo.LoadSettings();
+
             if (level == WarningLevel.FirstWarning)
             {
+                if (settings.EnableSoundAlerts) _audioService.PlayWarningGentle();
                 ShowWarning("You have 10 minutes left.", "Please finish what you're doing.");
             }
             else if (level == WarningLevel.SecondWarning)
             {
+                if (settings.EnableSoundAlerts) _audioService.PlayWarningInsistent();
                 ShowWarning("5 minutes left.", "Start wrapping things up.");
             }
             else if (level == WarningLevel.FinalCountdown)
             {
+                if (settings.EnableSoundAlerts) _audioService.PlayCountdownUrgent();
                 ShowCountdown();
             }
         });
@@ -62,7 +89,19 @@ public class MainViewModel
             
             // Determine unlock date/time
             DateTime now = timeProvider.Now;
-            DateTime unlockTime = now.Date.Add(settings.Schedule.RestEndsAt.ToTimeSpan());
+            var dayOfWeek = now.DayOfWeek;
+            DailySchedule activeSchedule;
+            if (settings.Schedule.Overrides.TryGetValue(dayOfWeek, out var overrideSchedule) && overrideSchedule.IsOverride)
+            {
+                activeSchedule = overrideSchedule;
+            }
+            else
+            {
+                bool isWeekend = dayOfWeek == DayOfWeek.Saturday || dayOfWeek == DayOfWeek.Sunday;
+                activeSchedule = isWeekend ? settings.WeekendSchedule : settings.WeekdaySchedule;
+            }
+
+            DateTime unlockTime = now.Date.Add(activeSchedule.RestEndsAt.ToTimeSpan());
             if (unlockTime <= now) unlockTime = unlockTime.AddDays(1);
 
             _lockStateManager.ActivateLock(unlockTime);
@@ -92,7 +131,16 @@ public class MainViewModel
 
     private void ShowWarning(string message, string subMessage)
     {
-        var vm = new WarningViewModel(message, subMessage);
+        var settingsRepo = _serviceProvider.GetRequiredService<ISettingsRepository>();
+        var settings = settingsRepo.LoadSettings();
+
+        var vm = new WarningViewModel(
+            message, 
+            subMessage, 
+            settings.EnableSnooze ? _scheduler.SnoozeUsesRemaining : 0, 
+            settings.SnoozeDurationMinutes,
+            () => _scheduler.SnoozeWarning());
+            
         var window = new WarningWindow();
         window.DataContext = vm;
         vm.RequestClose = () => window.Close();

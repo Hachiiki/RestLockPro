@@ -3,22 +3,13 @@ using CommunityToolkit.Mvvm.Input;
 using RestLock.Core.Interfaces;
 using RestLock.Models;
 using System;
-using System.Windows;
-using RestLock.UI.Views;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
 
 namespace RestLock.UI.ViewModels;
 
-public partial class SettingsViewModel : ObservableObject
+public partial class DailyScheduleViewModel : ObservableObject
 {
-    private readonly ISettingsRepository _settingsRepo;
-    private readonly IScheduler _scheduler;
-    private readonly MainViewModel _mainViewModel;
-    private readonly IServiceProvider _serviceProvider;
-
-    public string[] Hours { get; } = { "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12" };
-    public string[] Minutes { get; } = { "00", "15", "30", "45" };
-    public string[] AmPm { get; } = { "AM", "PM" };
-
     [ObservableProperty] private string _workEndsHour = "10";
     [ObservableProperty] private string _workEndsMinute = "00";
     [ObservableProperty] private string _workEndsAmPm = "PM";
@@ -26,55 +17,180 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string _restEndsHour = "07";
     [ObservableProperty] private string _restEndsMinute = "00";
     [ObservableProperty] private string _restEndsAmPm = "AM";
+    
+    [ObservableProperty] private bool _isOverride;
+
+    public string Title { get; }
+    public DayOfWeek? Day { get; }
+
+    public string[] Hours { get; } = { "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12" };
+    public string[] Minutes { get; } = { "00", "15", "30", "45" };
+    public string[] AmPm { get; } = { "AM", "PM" };
+
+    public DailyScheduleViewModel(string title, DayOfWeek? day = null)
+    {
+        Title = title;
+        Day = day;
+    }
+
+    public void Load(DailySchedule schedule)
+    {
+        WorkEndsHour = schedule.WorkEndsAt.ToString("hh");
+        WorkEndsMinute = schedule.WorkEndsAt.ToString("mm");
+        WorkEndsAmPm = schedule.WorkEndsAt.ToString("tt");
+
+        RestEndsHour = schedule.RestEndsAt.ToString("hh");
+        RestEndsMinute = schedule.RestEndsAt.ToString("mm");
+        RestEndsAmPm = schedule.RestEndsAt.ToString("tt");
+
+        IsOverride = schedule.IsOverride;
+    }
+
+    public bool TryGetModel(out DailySchedule schedule, out string error)
+    {
+        schedule = new DailySchedule();
+        string workTimeString = $"{WorkEndsHour}:{WorkEndsMinute} {WorkEndsAmPm}";
+        string restTimeString = $"{RestEndsHour}:{RestEndsMinute} {RestEndsAmPm}";
+
+        if (!TimeOnly.TryParse(workTimeString, out TimeOnly workEnds))
+        {
+            error = $"Invalid Work Ends time for {Title}.";
+            return false;
+        }
+
+        if (!TimeOnly.TryParse(restTimeString, out TimeOnly restEnds))
+        {
+            error = $"Invalid Rest Ends time for {Title}.";
+            return false;
+        }
+
+        schedule.WorkEndsAt = workEnds;
+        schedule.RestEndsAt = restEnds;
+        schedule.IsOverride = IsOverride;
+        error = string.Empty;
+        return true;
+    }
+}
+
+public partial class SettingsViewModel : ObservableObject
+{
+    private readonly ISettingsRepository _settingsRepo;
+    private readonly IScheduler _scheduler;
+    private readonly MainViewModel _mainViewModel;
+    private readonly ISessionRepository _sessionRepo;
+
+    public DailyScheduleViewModel Weekday { get; } = new("Weekday");
+    public DailyScheduleViewModel Weekend { get; } = new("Weekend");
+    public ObservableCollection<DailyScheduleViewModel> Overrides { get; } = new();
+
+    [ObservableProperty] private bool _enableSnooze;
+    [ObservableProperty] private int _snoozeDurationMinutes;
+    [ObservableProperty] private int _maxSnoozePerSession;
+    public int[] MaxSnoozeOptions { get; } = { 0, 1, 2, 3, 4, 5 };
+
+    [ObservableProperty] private bool _enableBreaks;
+    [ObservableProperty] private int _workIntervalMinutes;
+    [ObservableProperty] private int _breakDurationMinutes;
+
+    [ObservableProperty] private bool _enableSoundAlerts;
 
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
+    [ObservableProperty] private int _totalSessions;
+    [ObservableProperty] private int _successfulSessions;
+    public ObservableCollection<LockSession> RecentSessions { get; } = new();
+
     public Action? RequestClose;
 
-    public SettingsViewModel(ISettingsRepository settingsRepo, IScheduler scheduler, MainViewModel mainViewModel, IServiceProvider serviceProvider)
+    public SettingsViewModel(ISettingsRepository settingsRepo, IScheduler scheduler, MainViewModel mainViewModel, ISessionRepository sessionRepo)
     {
         _settingsRepo = settingsRepo;
         _scheduler = scheduler;
         _mainViewModel = mainViewModel;
-        _serviceProvider = serviceProvider;
+        _sessionRepo = sessionRepo;
 
         var current = _settingsRepo.LoadSettings();
-        if (current.IsConfigured)
-        {
-            WorkEndsHour = current.Schedule.WorkEndsAt.ToString("hh");
-            WorkEndsMinute = current.Schedule.WorkEndsAt.ToString("mm");
-            WorkEndsAmPm = current.Schedule.WorkEndsAt.ToString("tt");
 
-            RestEndsHour = current.Schedule.RestEndsAt.ToString("hh");
-            RestEndsMinute = current.Schedule.RestEndsAt.ToString("mm");
-            RestEndsAmPm = current.Schedule.RestEndsAt.ToString("tt");
+        // Load weekday/weekend
+        Weekday.Load(current.WeekdaySchedule);
+        Weekend.Load(current.WeekendSchedule);
+
+        // Load overrides
+        foreach (DayOfWeek day in Enum.GetValues(typeof(DayOfWeek)))
+        {
+            var vm = new DailyScheduleViewModel(day.ToString(), day);
+            if (current.Schedule.Overrides.TryGetValue(day, out var ov))
+            {
+                vm.Load(ov);
+            }
+            else
+            {
+                // default to Weekday/Weekend
+                bool isWeekend = day == DayOfWeek.Saturday || day == DayOfWeek.Sunday;
+                vm.Load(isWeekend ? current.WeekendSchedule : current.WeekdaySchedule);
+                vm.IsOverride = false;
+            }
+            Overrides.Add(vm);
+        }
+
+        EnableSnooze = current.EnableSnooze;
+        SnoozeDurationMinutes = current.SnoozeDurationMinutes;
+        MaxSnoozePerSession = current.MaxSnoozePerSession;
+
+        EnableBreaks = current.EnableBreaks;
+        WorkIntervalMinutes = current.WorkIntervalMinutes;
+        BreakDurationMinutes = current.BreakDurationMinutes;
+
+        EnableSoundAlerts = current.EnableSoundAlerts;
+
+        LoadStatistics();
+    }
+
+    private void LoadStatistics()
+    {
+        var all = _sessionRepo.GetAllSessions();
+        TotalSessions = all.Count;
+        SuccessfulSessions = System.Linq.Enumerable.Count(all, s => s.CompletedSuccessfully);
+        
+        foreach (var s in System.Linq.Enumerable.Take(all, 7))
+        {
+            RecentSessions.Add(s);
         }
     }
 
     [RelayCommand]
     private void Save()
     {
-        string workTimeString = $"{WorkEndsHour}:{WorkEndsMinute} {WorkEndsAmPm}";
-        string restTimeString = $"{RestEndsHour}:{RestEndsMinute} {RestEndsAmPm}";
+        if (!Weekday.TryGetModel(out var weekdayModel, out var err)) { ErrorMessage = err; return; }
+        if (!Weekend.TryGetModel(out var weekendModel, out err)) { ErrorMessage = err; return; }
 
-        if (!TimeOnly.TryParse(workTimeString, out TimeOnly workEnds))
+        var overrides = new Dictionary<DayOfWeek, DailySchedule>();
+        foreach (var ov in Overrides)
         {
-            ErrorMessage = "Invalid Work Ends time.";
-            return;
-        }
-
-        if (!TimeOnly.TryParse(restTimeString, out TimeOnly restEnds))
-        {
-            ErrorMessage = "Invalid Rest Ends time.";
-            return;
+            if (ov.IsOverride)
+            {
+                if (!ov.TryGetModel(out var model, out err)) { ErrorMessage = err; return; }
+                overrides[ov.Day!.Value] = model;
+            }
         }
 
         ErrorMessage = string.Empty;
 
         var settings = _settingsRepo.LoadSettings();
-        settings.Schedule.WorkEndsAt = workEnds;
-        settings.Schedule.RestEndsAt = restEnds;
+        settings.WeekdaySchedule = weekdayModel;
+        settings.WeekendSchedule = weekendModel;
+        settings.Schedule.Overrides = overrides;
+        
+        settings.EnableSnooze = EnableSnooze;
+        settings.SnoozeDurationMinutes = SnoozeDurationMinutes;
+        settings.MaxSnoozePerSession = MaxSnoozePerSession;
+
+        settings.EnableBreaks = EnableBreaks;
+        settings.WorkIntervalMinutes = WorkIntervalMinutes;
+        settings.BreakDurationMinutes = BreakDurationMinutes;
+
+        settings.EnableSoundAlerts = EnableSoundAlerts;
         
         bool wasConfigured = settings.IsConfigured;
         settings.IsConfigured = true;
@@ -87,13 +203,5 @@ public partial class SettingsViewModel : ObservableObject
             _mainViewModel.HandleStartup();
             _ = _scheduler.StartAsync();
         }
-    }
-
-    [RelayCommand]
-    private void PreviewLockScreen()
-    {
-        var vm = new PreviewDashboardViewModel(_serviceProvider);
-        var dashboard = new PreviewDashboardWindow { DataContext = vm };
-        dashboard.Show();
     }
 }

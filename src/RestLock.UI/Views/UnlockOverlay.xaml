@@ -4,52 +4,79 @@
         Title="RestLock Unlock" WindowState="Maximized"
         WindowStyle="None" ResizeMode="NoResize" 
         Topmost="True" ShowInTaskbar="False"
-        Background="Black" Foreground="White">
+        FontFamily="Segoe UI"
+        Background="#0F0F13" Foreground="White">
+    <Window.Resources>
+        <DropShadowEffect x:Key="TextShadow" BlurRadius="20" Opacity="0.8" ShadowDepth="0" Color="#FFD700"/>
+    </Window.Resources>
     <Window.Triggers>
         <EventTrigger RoutedEvent="Window.Loaded">
             <BeginStoryboard>
                 <Storyboard>
                     <DoubleAnimation Storyboard.TargetProperty="Opacity" 
-                                     From="0.0" To="1.0" Duration="0:0:1"/>
+                                     From="0.0" To="1.0" Duration="0:0:1">
+                        <DoubleAnimation.EasingFunction>
+                            <QuadraticEase EasingMode="EaseOut"/>
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
                     <DoubleAnimation Storyboard.TargetProperty="Opacity" 
                                      From="1.0" To="0.0" Duration="0:0:1" 
-                                     BeginTime="0:0:2"/>
+                                     BeginTime="0:0:2">
+                        <DoubleAnimation.EasingFunction>
+                            <QuadraticEase EasingMode="EaseIn"/>
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
                 </Storyboard>
             </BeginStoryboard>
         </EventTrigger>
     </Window.Triggers>
     <Grid>
+        <Grid.Background>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF0B0B0E" Offset="0.0" />
+                <GradientStop Color="#FF1A1A24" Offset="0.5" />
+                <GradientStop Color="#FF0B0B0E" Offset="1.0" />
+            </LinearGradientBrush>
+        </Grid.Background>
+        
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Text="{Binding Message}" 
-                   FontSize="48" FontWeight="Light" 
+                   FontSize="64" FontWeight="SemiBold" 
                    HorizontalAlignment="Center" VerticalAlignment="Center"
                    TextAlignment="Center"
-                   Foreground="White"/>
+                   Foreground="White"
+                   Effect="{StaticResource TextShadow}"/>
 
         <!-- Preview Close Button -->
         <Button Grid.Row="1" Content="Close"
                 Command="{Binding CloseCommand}"
                 Visibility="{Binding IsPreviewMode, Converter={StaticResource BooleanToVisibilityConverter}}"
-                Width="140" Height="40" FontSize="16"
-                HorizontalAlignment="Center" Margin="0,0,0,30"
-                Background="#333333" Foreground="White"
-                BorderThickness="0" Cursor="Hand">
-            <Button.Template>
-                <ControlTemplate TargetType="Button">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="20">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
+                Width="140" Height="44" FontSize="16"
+                HorizontalAlignment="Center" Margin="0,0,0,40"
+                Foreground="White" Cursor="Hand">
+            <Button.Style>
+                <Style TargetType="Button">
+                    <Setter Property="Background" Value="#33FFFFFF"/>
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}" CornerRadius="22">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                    <Style.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="#444444"/>
+                            <Setter Property="Background" Value="#55FFFFFF"/>
                         </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Button.Template>
+                    </Style.Triggers>
+                </Style>
+            </Button.Style>
         </Button>
     </Grid>
 </Window>

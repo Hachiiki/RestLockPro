@@ -1,56 +1,308 @@
-<Window x:Class="RestLock.UI.Views.SettingsWindow"
+<ui:FluentWindow x:Class="RestLock.UI.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="RestLock Configuration" Height="400" Width="450"
-        WindowStartupLocation="CenterScreen" ResizeMode="NoResize"
-        Background="#1E1E1E" Foreground="White">
-    <Grid Margin="20">
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="RestLock Configuration" 
+        Height="640" Width="720"
+        WindowStartupLocation="CenterScreen" 
+        ResizeMode="NoResize"
+        ExtendsContentIntoTitleBar="True"
+        WindowBackdropType="Mica"
+        WindowCornerPreference="Round">
+
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="MinWidth" Value="64"/>
+        </Style>
+
+        <!-- Reusable Card Style using standard Border to allow full-width content -->
+        <Style x:Key="ModernCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlElevationBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+    </ui:FluentWindow.Resources>
+
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Welcome to RestLock" 
-                   FontSize="24" FontWeight="Bold" 
-                   HorizontalAlignment="Center" Margin="0,0,0,20"
-                   Foreground="#E0E0E0"/>
+        <ui:TitleBar Grid.Row="0" Title="RestLock Configuration">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
-        <!-- Work Ends -->
-        <StackPanel Grid.Row="1" Margin="0,0,0,15">
-            <TextBlock Text="When should your work period end?" Foreground="#AAAAAA" Margin="0,0,0,5"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <ComboBox ItemsSource="{Binding Hours}" SelectedItem="{Binding WorkEndsHour}" Width="60" Height="30" FontSize="16" Margin="0,0,5,0" />
-                <TextBlock Text=":" Foreground="White" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                <ComboBox ItemsSource="{Binding Minutes}" SelectedItem="{Binding WorkEndsMinute}" Width="60" Height="30" FontSize="16" Margin="0,0,5,0" />
-                <ComboBox ItemsSource="{Binding AmPm}" SelectedItem="{Binding WorkEndsAmPm}" Width="60" Height="30" FontSize="16" />
-            </StackPanel>
-        </StackPanel>
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="16,8,16,0">
+            
+            <!-- ═══ Schedule & Settings Tab ═══ -->
+            <TabItem Header="Schedule &amp; Settings">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel>
+                        
+                        <!-- Weekday Schedule Card -->
+                        <Border Style="{StaticResource ModernCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <ui:SymbolIcon Symbol="WeatherSunny24" FontSize="18" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Weekday Schedule (Mon–Fri)" FontSize="15" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                
+                                <Grid DataContext="{Binding Weekday}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
 
-        <!-- Rest Ends -->
-        <StackPanel Grid.Row="2" Margin="0,0,0,20">
-            <TextBlock Text="When should your rest period end?" Foreground="#AAAAAA" Margin="0,0,0,5"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <ComboBox ItemsSource="{Binding Hours}" SelectedItem="{Binding RestEndsHour}" Width="60" Height="30" FontSize="16" Margin="0,0,5,0" />
-                <TextBlock Text=":" Foreground="White" FontSize="20" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,5,0"/>
-                <ComboBox ItemsSource="{Binding Minutes}" SelectedItem="{Binding RestEndsMinute}" Width="60" Height="30" FontSize="16" Margin="0,0,5,0" />
-                <ComboBox ItemsSource="{Binding AmPm}" SelectedItem="{Binding RestEndsAmPm}" Width="60" Height="30" FontSize="16" />
-            </StackPanel>
-        </StackPanel>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Work Ends At" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ComboBox ItemsSource="{Binding Hours}" SelectedItem="{Binding WorkEndsHour}"/>
+                                            <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0"/>
+                                            <ComboBox ItemsSource="{Binding Minutes}" SelectedItem="{Binding WorkEndsMinute}"/>
+                                            <ComboBox ItemsSource="{Binding AmPm}" SelectedItem="{Binding WorkEndsAmPm}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Rest Ends At" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ComboBox ItemsSource="{Binding Hours}" SelectedItem="{Binding RestEndsHour}"/>
+                                            <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0"/>
+                                            <ComboBox ItemsSource="{Binding Minutes}" SelectedItem="{Binding RestEndsMinute}"/>
+                                            <ComboBox ItemsSource="{Binding AmPm}" SelectedItem="{Binding RestEndsAmPm}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Weekend Schedule Card -->
+                        <Border Style="{StaticResource ModernCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,12">
+                                    <ui:SymbolIcon Symbol="WeatherMoon24" FontSize="18" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Weekend Schedule (Sat–Sun)" FontSize="15" FontWeight="SemiBold"/>
+                                </DockPanel>
+                                
+                                <Grid DataContext="{Binding Weekend}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Work Ends At" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ComboBox ItemsSource="{Binding Hours}" SelectedItem="{Binding WorkEndsHour}"/>
+                                            <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0"/>
+                                            <ComboBox ItemsSource="{Binding Minutes}" SelectedItem="{Binding WorkEndsMinute}"/>
+                                            <ComboBox ItemsSource="{Binding AmPm}" SelectedItem="{Binding WorkEndsAmPm}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Rest Ends At" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <ComboBox ItemsSource="{Binding Hours}" SelectedItem="{Binding RestEndsHour}"/>
+                                            <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0"/>
+                                            <ComboBox ItemsSource="{Binding Minutes}" SelectedItem="{Binding RestEndsMinute}"/>
+                                            <ComboBox ItemsSource="{Binding AmPm}" SelectedItem="{Binding RestEndsAmPm}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Per-Day Overrides -->
+                        <ui:CardExpander Icon="Settings24" Header="Per-Day Overrides" Margin="0,0,0,12">
+                            <ItemsControl ItemsSource="{Binding Overrides}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border BorderBrush="{DynamicResource ControlElevationBorderBrush}" BorderThickness="0,0,0,1" Padding="0,10">
+                                            <StackPanel>
+                                                <CheckBox Content="{Binding Title}" IsChecked="{Binding IsOverride}" FontWeight="SemiBold"/>
+                                                
+                                                <!-- Stacked vertically to prevent horizontal clipping -->
+                                                <StackPanel Visibility="{Binding IsOverride, Converter={StaticResource BoolToVis}}" Margin="24,8,0,0">
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                        <TextBlock Text="Work:" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" Width="50" FontSize="12"/>
+                                                        <ComboBox ItemsSource="{Binding Hours}" SelectedItem="{Binding WorkEndsHour}"/>
+                                                        <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0"/>
+                                                        <ComboBox ItemsSource="{Binding Minutes}" SelectedItem="{Binding WorkEndsMinute}"/>
+                                                        <ComboBox ItemsSource="{Binding AmPm}" SelectedItem="{Binding WorkEndsAmPm}"/>
+                                                    </StackPanel>
+
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock Text="Rest:" Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" Margin="0,0,6,0" Width="50" FontSize="12"/>
+                                                        <ComboBox ItemsSource="{Binding Hours}" SelectedItem="{Binding RestEndsHour}"/>
+                                                        <TextBlock Text=":" VerticalAlignment="Center" Margin="2,0"/>
+                                                        <ComboBox ItemsSource="{Binding Minutes}" SelectedItem="{Binding RestEndsMinute}"/>
+                                                        <ComboBox ItemsSource="{Binding AmPm}" SelectedItem="{Binding RestEndsAmPm}"/>
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ui:CardExpander>
+
+                        <!-- Snooze Settings -->
+                        <Border Style="{StaticResource ModernCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <ui:SymbolIcon Symbol="Pause24" FontSize="18" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Snooze Settings" FontSize="15" FontWeight="SemiBold"/>
+                                    <ui:ToggleSwitch IsChecked="{Binding EnableSnooze}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+                                </DockPanel>
+                                
+                                <StackPanel Visibility="{Binding EnableSnooze, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+                                    <TextBlock Text="Snooze Duration (Minutes)" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Slider Minimum="1" Maximum="15" Value="{Binding SnoozeDurationMinutes}" TickFrequency="1" IsSnapToTickEnabled="True" Width="250" Margin="0,0,12,0"/>
+                                        <TextBlock FontWeight="SemiBold" VerticalAlignment="Center">
+                                            <Run Text="{Binding SnoozeDurationMinutes}"/><Run Text=" min"/>
+                                        </TextBlock>
+                                    </StackPanel>
+
+                                    <TextBlock Text="Max Snoozes Per Session" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                    <ComboBox ItemsSource="{Binding MaxSnoozeOptions}" SelectedItem="{Binding MaxSnoozePerSession}" HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Break Reminders -->
+                        <Border Style="{StaticResource ModernCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <ui:SymbolIcon Symbol="Timer24" FontSize="18" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Break Reminders (Pomodoro)" FontSize="15" FontWeight="SemiBold"/>
+                                    <ui:ToggleSwitch IsChecked="{Binding EnableBreaks}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+                                </DockPanel>
+                                
+                                <StackPanel Visibility="{Binding EnableBreaks, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+                                    <TextBlock Text="Work Interval (Minutes)" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                        <Slider Minimum="15" Maximum="90" Value="{Binding WorkIntervalMinutes}" TickFrequency="5" IsSnapToTickEnabled="True" Width="250" Margin="0,0,12,0"/>
+                                        <TextBlock FontWeight="SemiBold" VerticalAlignment="Center">
+                                            <Run Text="{Binding WorkIntervalMinutes}"/><Run Text=" min"/>
+                                        </TextBlock>
+                                    </StackPanel>
+
+                                    <TextBlock Text="Break Duration (Minutes)" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Slider Minimum="1" Maximum="30" Value="{Binding BreakDurationMinutes}" TickFrequency="1" IsSnapToTickEnabled="True" Width="250" Margin="0,0,12,0"/>
+                                        <TextBlock FontWeight="SemiBold" VerticalAlignment="Center">
+                                            <Run Text="{Binding BreakDurationMinutes}"/><Run Text=" min"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Sound Alerts -->
+                        <Border Style="{StaticResource ModernCard}">
+                            <DockPanel>
+                                <ui:SymbolIcon Symbol="Alert24" FontSize="18" Margin="0,0,10,0"/>
+                                <TextBlock Text="Sound Alerts" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <ui:ToggleSwitch IsChecked="{Binding EnableSoundAlerts}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+                            </DockPanel>
+                        </Border>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ═══ Statistics Tab ═══ -->
+            <TabItem Header="Statistics">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="12"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource ModernCard}">
+                                <StackPanel HorizontalAlignment="Center" Margin="0,4">
+                                    <TextBlock Text="Total Sessions" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="13" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock Text="{Binding TotalSessions}" FontSize="42" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#4CAF50"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2" Style="{StaticResource ModernCard}">
+                                <StackPanel HorizontalAlignment="Center" Margin="0,4">
+                                    <TextBlock Text="Successful Rests" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="13" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock Text="{Binding SuccessfulSessions}" FontSize="42" FontWeight="Bold" HorizontalAlignment="Center" Foreground="#2196F3"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <TextBlock Text="Recent Sessions" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                        <ItemsControl ItemsSource="{Binding RecentSessions}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource ModernCard}" Padding="14,10">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding StartTime, StringFormat='{}{0:d MMM yyyy, h:mm tt}'}" FontWeight="SemiBold" FontSize="14"/>
+                                                <TextBlock Text="{Binding EndTime, StringFormat='To: {0:h:mm tt}'}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock FontWeight="Bold" FontSize="12">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="FAILED"/>
+                                                            <Setter Property="Foreground" Value="#FF5252"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding CompletedSuccessfully}" Value="True">
+                                                                    <Setter Property="Text" Value="SUCCESS"/>
+                                                                    <Setter Property="Foreground" Value="#4CAF50"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
 
         <!-- Error Message -->
-        <TextBlock Grid.Row="3" Text="{Binding ErrorMessage}" Foreground="#FF6B6B" 
-                   HorizontalAlignment="Center" Margin="0,0,0,15">
+        <TextBlock Grid.Row="2" FontSize="13" Foreground="#FF5252"
+                   HorizontalAlignment="Center" Margin="0,6,0,6"
+                   Text="{Binding ErrorMessage}">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
-                    <Setter Property="Visibility" Value="Visible" />
+                    <Setter Property="Visibility" Value="Visible"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding ErrorMessage}" Value="">
-                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Setter Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -58,38 +310,14 @@
         </TextBlock>
 
         <!-- Save Button -->
-        <Button Grid.Row="4" Content="Save &amp; Start" 
-                Command="{Binding SaveCommand}"
-                Height="40" FontSize="16"
-                Background="#007ACC" Foreground="White"
-                BorderThickness="0" Cursor="Hand">
-            <Button.Template>
-                <ControlTemplate TargetType="Button">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="5">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                </ControlTemplate>
-            </Button.Template>
-        </Button>
-
-        <!-- Preview Button -->
-        <Button Grid.Row="5" Content="Preview Lock Screen"
-                Command="{Binding PreviewLockScreenCommand}"
-                Height="35" FontSize="13" Margin="0,12,0,0"
-                Background="#333333" Foreground="White"
-                BorderThickness="0" Cursor="Hand">
-            <Button.Template>
-                <ControlTemplate TargetType="Button">
-                    <Border Background="{TemplateBinding Background}" CornerRadius="5">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="#444444"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Button.Template>
-        </Button>
+        <ui:Button Grid.Row="3" 
+                   Content="Save &amp; Start" 
+                   Command="{Binding SaveCommand}"
+                   Appearance="Primary"
+                   Height="44" 
+                   FontSize="15" 
+                   FontWeight="SemiBold"
+                   Margin="20,0,20,20"
+                   HorizontalAlignment="Stretch"/>
     </Grid>
-</Window>
+</ui:FluentWindow>

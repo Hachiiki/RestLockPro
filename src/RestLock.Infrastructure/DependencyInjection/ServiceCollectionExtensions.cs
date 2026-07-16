@@ -21,6 +21,7 @@ public static class ServiceCollectionExtensions
         // Storage
         services.AddSingleton<ILockStateRepository>(new SqliteLockStateRepository(dbConnectionString));
         services.AddSingleton<ISettingsRepository>(new SqliteSettingsRepository(dbConnectionString));
+        services.AddSingleton<ISessionRepository>(new SqliteSessionRepository(dbConnectionString));
 
         // Platform Services
         services.AddSingleton<IStartupRegistrar, RegistryStartupRegistrar>();
@@ -28,6 +29,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMonitorDetector, Win32MonitorDetector>();
         services.AddSingleton<ITaskbarService, TaskbarService>();
         services.AddSingleton<IKeyboardInterceptor, LowLevelKeyboardHook>();
+        services.AddSingleton<IAudioService, AudioService>();
 
         return services;
     }

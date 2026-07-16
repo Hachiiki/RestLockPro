@@ -7,11 +7,13 @@ public class LockStateManager : ILockStateManager
 {
     private readonly ILockStateRepository _repository;
     private readonly ITimeProvider _timeProvider;
+    private readonly ISessionRepository _sessionRepository;
 
-    public LockStateManager(ILockStateRepository repository, ITimeProvider timeProvider)
+    public LockStateManager(ILockStateRepository repository, ITimeProvider timeProvider, ISessionRepository sessionRepository)
     {
         _repository = repository;
         _timeProvider = timeProvider;
+        _sessionRepository = sessionRepository;
     }
 
     public LockState GetCurrentState()
@@ -30,10 +32,26 @@ public class LockStateManager : ILockStateManager
             RestartDetected = false
         };
         _repository.SaveState(state);
+
+        _sessionRepository.SaveSession(new LockSession
+        {
+            StartTime = _timeProvider.Now,
+            EndTime = unlockTime, // Expected end time initially
+            CompletedSuccessfully = false
+        });
     }
 
     public void DeactivateLock()
     {
+        var state = GetCurrentState();
+        var session = _sessionRepository.GetLastIncompleteSession();
+        if (session != null)
+        {
+            session.EndTime = _timeProvider.Now;
+            session.CompletedSuccessfully = !state.RestartDetected;
+            _sessionRepository.UpdateSession(session);
+        }
+
         _repository.DeleteState();
     }
 
