@@ -1,8 +1,10 @@
 using System.Windows;
+using System.Windows.Input;
+using Wpf.Ui.Controls; // Required for FluentWindow
 
 namespace RestLock.UI.Views;
 
-public partial class CountdownWindow : Window
+public partial class CountdownWindow : FluentWindow
 {
     private readonly bool _isPreviewMode;
 
@@ -22,9 +24,9 @@ public partial class CountdownWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
     }
 
-    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (_isPreviewMode && e.Key == System.Windows.Input.Key.Escape)
+        if (_isPreviewMode && e.Key == Key.Escape)
         {
             Close();
             e.Handled = true;

@@ -1,8 +1,13 @@
 using System;
 using System.Drawing;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Forms;
+using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using RestLock.UI.ViewModels;
+using Wpf.Ui.Controls;
 
 namespace RestLock.UI.Services;
 
@@ -20,30 +25,80 @@ public class TrayIconManager : IDisposable
     {
         var components = new System.ComponentModel.Container();
         
-        var contextMenu = new ContextMenuStrip();
-        var settingsItem = new ToolStripMenuItem("Configuration");
-        settingsItem.Click += (s, e) => OpenSettings();
-        contextMenu.Items.Add(settingsItem);
-
-#if DEBUG
-        contextMenu.Items.Add(new ToolStripSeparator());
-
-        var previewMenu = new ToolStripMenuItem("Preview");
-        var previewLockScreen = new ToolStripMenuItem("Lock Screen");
-        previewLockScreen.Click += (s, e) => OpenPreviewDashboard();
-        previewMenu.DropDownItems.Add(previewLockScreen);
-        contextMenu.Items.Add(previewMenu);
-#endif
-
         _notifyIcon = new NotifyIcon(components)
         {
-            Icon = SystemIcons.Shield,
+            Icon = SystemIcons.Shield, // Consider replacing with your own .ico file
             Text = "RestLock - Monitoring Schedule",
-            Visible = true,
-            ContextMenuStrip = contextMenu
+            Visible = true
         };
         
         _notifyIcon.DoubleClick += (s, e) => OpenSettings();
+        
+        _notifyIcon.MouseUp += (s, e) =>
+        {
+            if (e.Button == MouseButtons.Right)
+            {
+                ShowModernContextMenu();
+            }
+        };
+    }
+
+    private void ShowModernContextMenu()
+    {
+        System.Windows.Application.Current.Dispatcher.Invoke(() =>
+        {
+            var menu = new System.Windows.Controls.ContextMenu
+            {
+                Style = (Style)System.Windows.Application.Current.FindResource(typeof(System.Windows.Controls.ContextMenu))
+            };
+
+            // 1. Configuration Item
+            var configItem = new System.Windows.Controls.MenuItem 
+            { 
+                Header = "Configuration", 
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Settings24 } 
+            };
+            configItem.Click += (s, e) => OpenSettings();
+            menu.Items.Add(configItem);
+
+#if DEBUG
+            menu.Items.Add(new Separator());
+
+            // 2. Preview Dashboard Item
+            var previewItem = new System.Windows.Controls.MenuItem 
+            { 
+                Header = "Preview Dashboard", 
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Eye24 } 
+            };
+            previewItem.Click += (s, e) => OpenPreviewDashboard();
+            menu.Items.Add(previewItem);
+#endif
+
+            menu.Items.Add(new Separator());
+
+            // 3. Quit Item
+            var quitItem = new System.Windows.Controls.MenuItem 
+            { 
+                Header = "Quit", 
+                Icon = new SymbolIcon 
+                { 
+                    Symbol = SymbolRegular.Dismiss24, 
+                    Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 82, 82))
+                } 
+            };
+            quitItem.Click += (s, e) =>
+            {
+                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                {
+                    System.Windows.Application.Current.Shutdown();
+                });
+            };
+            menu.Items.Add(quitItem);
+
+            // Display the menu at the current mouse position
+            menu.Placement = PlacementMode.MousePoint;
+            menu.IsOpen = true;
+        });
     }
 
     private void OpenSettings()
@@ -55,9 +110,9 @@ public class TrayIconManager : IDisposable
                 if (window is RestLock.UI.Views.SettingsWindow existingWindow)
                 {
                     existingWindow.Activate();
-                    if (existingWindow.WindowState == System.Windows.WindowState.Minimized)
+                    if (existingWindow.WindowState == WindowState.Minimized)
                     {
-                        existingWindow.WindowState = System.Windows.WindowState.Normal;
+                        existingWindow.WindowState = WindowState.Normal;
                     }
                     return;
                 }

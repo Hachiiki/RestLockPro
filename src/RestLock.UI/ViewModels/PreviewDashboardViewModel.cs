@@ -39,35 +39,20 @@ public partial class PreviewDashboardViewModel : ObservableObject
 
     private void ShowLockScreen(LockScreenMessageType messageType)
     {
-        var monitorDetector = _serviceProvider.GetRequiredService<IMonitorDetector>();
-        var screens = monitorDetector.GetAllMonitors();
-
-        foreach (var screen in screens)
+        var vm = new LockScreenViewModel(
+            _serviceProvider.GetRequiredService<ISystemShutdownService>(),
+            _serviceProvider.GetRequiredService<ILockStateManager>(),
+            messageType)
         {
-            var vm = new LockScreenViewModel(
-                _serviceProvider.GetRequiredService<ISystemShutdownService>(),
-                _serviceProvider.GetRequiredService<ILockStateManager>(),
-                messageType)
-            {
-                IsPreviewMode = true
-            };
+            IsPreviewMode = true
+        };
 
-            var window = new LockScreenWindow(previewMode: true);
-            window.DataContext = vm;
-            vm.RequestClose = () => window.Close();
+        var window = new LockScreenWindow(previewMode: true);
+        window.DataContext = vm;
+        vm.RequestClose = () => window.Close();
 
-            window.Left = screen.Left;
-            window.Top = screen.Top;
-            window.Width = screen.Width;
-            window.Height = screen.Height;
-            window.WindowState = WindowState.Maximized;
-            window.WindowStyle = WindowStyle.None;
-            window.ResizeMode = ResizeMode.NoResize;
-            window.ShowInTaskbar = false;
-
-            window.Show();
-            _openPreviews.Add(window);
-        }
+        window.Show();
+        _openPreviews.Add(window);
     }
 
     [RelayCommand]
@@ -105,6 +90,18 @@ public partial class PreviewDashboardViewModel : ObservableObject
         var window = new CountdownWindow(previewMode: true);
         window.DataContext = vm;
         vm.RequestClose = () => window.Close();
+        window.Show();
+        _openPreviews.Add(window);
+    }
+
+    [RelayCommand]
+    private void PreviewBreakReminder()
+    {
+        var vm = new BreakReminderViewModel(breakDurationMinutes: 2);
+        var window = new BreakReminderWindow();
+        window.DataContext = vm;
+        vm.RequestClose = () => window.Close();
+        vm.Start();
         window.Show();
         _openPreviews.Add(window);
     }

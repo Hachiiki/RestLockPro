@@ -1,5 +1,12 @@
 namespace RestLock.Models;
 
+public enum UsageMode
+{
+    Unspecified = 0,
+    Work,
+    Gaming
+}
+
 public class AppSettings
 {
     public string ApplicationVersion { get; set; } = "1.0.0";
@@ -8,6 +15,7 @@ public class AppSettings
     public DailySchedule WeekendSchedule { get; set; } = new DailySchedule(new TimeOnly(22, 0), new TimeOnly(7, 0));
     public bool EnableTrayIcon { get; set; } = false;
     public bool IsConfigured { get; set; } = false;
+    public UsageMode UsageMode { get; set; } = UsageMode.Unspecified;
 
     // Snooze settings
     public bool EnableSnooze { get; set; } = true;

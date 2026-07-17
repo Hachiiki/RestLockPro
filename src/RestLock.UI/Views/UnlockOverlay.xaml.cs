@@ -1,8 +1,10 @@
 using System.Windows;
+using System.Windows.Input;
+using Wpf.Ui.Controls; // Required for FluentWindow
 
 namespace RestLock.UI.Views;
 
-public partial class UnlockOverlay : Window
+public partial class UnlockOverlay : FluentWindow
 {
     private readonly bool _isPreviewMode;
 
@@ -23,9 +25,9 @@ public partial class UnlockOverlay : Window
         Opacity = 1;
     }
 
-    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (_isPreviewMode && e.Key == System.Windows.Input.Key.Escape)
+        if (_isPreviewMode && e.Key == Key.Escape)
         {
             Close();
             e.Handled = true;

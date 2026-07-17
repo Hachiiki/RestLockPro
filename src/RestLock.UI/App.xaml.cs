@@ -54,6 +54,7 @@ public partial class App : Application
                 services.AddRestLockServices(dbConnectionString);
                 services.AddSingleton<MainViewModel>();
                 services.AddTransient<SettingsViewModel>();
+                services.AddTransient<OnboardingViewModel>();
                 services.AddSingleton<RestLock.UI.Services.TrayIconManager>();
             })
             .Build();
@@ -76,8 +77,8 @@ public partial class App : Application
 
         if (!settings.IsConfigured)
         {
-            var vm = _host.Services.GetRequiredService<SettingsViewModel>();
-            var window = new RestLock.UI.Views.SettingsWindow(vm);
+            var vm = _host.Services.GetRequiredService<OnboardingViewModel>();
+            var window = new RestLock.UI.Views.OnboardingWindow(vm);
             vm.RequestClose = () => window.Close();
             window.Show();
         }

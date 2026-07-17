@@ -1,9 +1,10 @@
 using System.Windows;
 using System.Windows.Input;
+using Wpf.Ui.Controls; // Required for FluentWindow
 
 namespace RestLock.UI.Views;
 
-public partial class LockScreenWindow : Window
+public partial class LockScreenWindow : FluentWindow
 {
     private readonly System.Windows.Threading.DispatcherTimer? _topmostTimer;
     private readonly bool _isPreviewMode;
