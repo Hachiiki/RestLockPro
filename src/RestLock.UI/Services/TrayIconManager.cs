@@ -61,6 +61,24 @@ public class TrayIconManager : IDisposable
             configItem.Click += (s, e) => OpenSettings();
             menu.Items.Add(configItem);
 
+            var settingsRepo = _serviceProvider.GetRequiredService<RestLock.Core.Interfaces.ISettingsRepository>();
+            var settings = settingsRepo.LoadSettings();
+
+            // 2. Pause Item
+            var pauseItem = new System.Windows.Controls.MenuItem 
+            { 
+                Header = $"Pause for 2 Hours ({settings.WeeklyPausesUsed}/2 used)", 
+                Icon = new SymbolIcon { Symbol = SymbolRegular.Pause24 } 
+            };
+            if (settings.WeeklyPausesUsed >= 2) pauseItem.IsEnabled = false;
+            pauseItem.Click += (s, e) =>
+            {
+                settings.PausedUntil = DateTime.Now.AddHours(2);
+                settings.WeeklyPausesUsed++;
+                settingsRepo.SaveSettings(settings);
+            };
+            menu.Items.Add(pauseItem);
+
 #if DEBUG
             menu.Items.Add(new Separator());
 
@@ -141,6 +159,15 @@ public class TrayIconManager : IDisposable
             var dashboard = new RestLock.UI.Views.PreviewDashboardWindow { DataContext = vm };
             dashboard.Show();
         });
+    }
+
+    public void UpdateTooltip(string text)
+    {
+        if (_notifyIcon != null)
+        {
+            // WinForms NotifyIcon Text is limited to 63 chars
+            _notifyIcon.Text = text.Length > 63 ? text.Substring(0, 63) : text;
+        }
     }
 
     public void Dispose()

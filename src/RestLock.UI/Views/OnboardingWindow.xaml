@@ -58,9 +58,12 @@
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Grid>
+        
         <!-- 0: Welcome -->
-        <Grid Grid.Row="1" Style="{StaticResource StepContainer}" Visibility="{Binding IsWelcomeVisible, Converter={StaticResource BoolToVis}}">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsWelcomeVisible, Converter={StaticResource BoolToVis}}">
+            <StackPanel HorizontalAlignment="Center">
                 <ui:SymbolIcon Symbol="HandWave24" FontSize="64" Margin="0,0,0,24" HorizontalAlignment="Center" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
                 <TextBlock Style="{StaticResource StepHeading}" Text="Welcome to LockerPro" HorizontalAlignment="Center"/>
                 <TextBlock Style="{StaticResource StepSubHeading}" Text="This app helps you manage rest, focus, and screen locking in a simple way.&#x0a;Let’s set up the basics in just a few steps." HorizontalAlignment="Center" TextAlignment="Center"/>
@@ -68,8 +71,8 @@
         </Grid>
 
         <!-- 1: Usage Selection -->
-        <Grid Grid.Row="1" Style="{StaticResource StepContainer}" Visibility="{Binding IsUsageVisible, Converter={StaticResource BoolToVis}}">
-            <StackPanel VerticalAlignment="Center">
+        <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsUsageVisible, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
                 <TextBlock Style="{StaticResource StepHeading}" Text="How would you like to use LockerPro?" HorizontalAlignment="Center"/>
                 <TextBlock Style="{StaticResource StepSubHeading}" Text="Choose Work for a productivity-focused setup or Gaming for a more relaxed evening schedule." HorizontalAlignment="Center" TextAlignment="Center"/>
                 
@@ -100,8 +103,8 @@
         </Grid>
 
         <!-- 2: Schedule Explanation -->
-        <Grid Grid.Row="1" Style="{StaticResource StepContainer}" Visibility="{Binding IsScheduleExplanationVisible, Converter={StaticResource BoolToVis}}">
-            <StackPanel VerticalAlignment="Center">
+        <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsScheduleExplanationVisible, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
                 <TextBlock Style="{StaticResource StepHeading}" Text="Understanding the Schedule"/>
                 <TextBlock Style="{StaticResource StepSubHeading}">
                     <Run Text="Your schedule helps define when your work period ends and when your rest period begins."/>
@@ -112,10 +115,25 @@
         </Grid>
 
         <!-- 3: Schedule Setup -->
-        <Grid Grid.Row="1" Style="{StaticResource StepContainer}" Visibility="{Binding IsScheduleSetupVisible, Converter={StaticResource BoolToVis}}">
+        <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsScheduleSetupVisible, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <TextBlock Style="{StaticResource StepHeading}" Text="Confirm your schedule"/>
                 <TextBlock Style="{StaticResource StepSubHeading}" Text="Adjust your lock times for weekdays and weekends." Margin="0,0,0,16"/>
+
+                <Border Style="{StaticResource ModernCard}">
+                    <StackPanel>
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="0,0,0,10"
+                                   Text="How the schedule works"/>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" LineHeight="22">
+                            <Run FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Work End"/>
+                            <Run Text=" — The time your productive period finishes. Once reached, LockerPro begins the lock sequence — your screen locks and rest period starts."/>
+                        </TextBlock>
+                        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" LineHeight="22">
+                            <Run FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Rest End"/>
+                            <Run Text=" — The time the rest period finishes and the system unlocks. After this you are free to use your PC again until the next Work End."/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
 
                 <Border Style="{StaticResource ModernCard}">
                     <StackPanel>
@@ -195,64 +213,73 @@
         </Grid>
 
         <!-- 4: Preferences -->
-        <Grid Grid.Row="1" Style="{StaticResource StepContainer}" Visibility="{Binding IsPreferencesVisible, Converter={StaticResource BoolToVis}}">
-            <StackPanel VerticalAlignment="Center">
+        <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsPreferencesVisible, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
                 <TextBlock Style="{StaticResource StepHeading}" Text="Experience Preferences"/>
                 <TextBlock Style="{StaticResource StepSubHeading}" Text="Fine-tune how LockerPro interacts with you. These can be changed later in Settings."/>
 
                 <Border Style="{StaticResource ModernCard}">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
+                        <TextBlock Text="When a lock screen appears, snoozing lets you postpone it temporarily — giving you a few extra minutes before the system locks down."
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"/>
+                        <DockPanel>
                             <ui:SymbolIcon Symbol="Pause24" FontSize="18" Margin="0,0,10,0"/>
                             <TextBlock Text="Allow Snoozing" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <ui:ToggleSwitch IsChecked="{Binding EnableSnooze}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
                         </DockPanel>
-                        <TextBlock Text="Lets you temporarily delay the lock screen if you need a few more minutes." Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="28,0,0,0"/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource ModernCard}">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
+                        <TextBlock Text="During your productive hours, you will receive periodic reminders to take a short break — helping you stay refreshed and focused."
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"/>
+                        <DockPanel>
                             <ui:SymbolIcon Symbol="Timer24" FontSize="18" Margin="0,0,10,0"/>
                             <TextBlock Text="Break Reminders" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <ui:ToggleSwitch IsChecked="{Binding EnableBreakReminders}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
                         </DockPanel>
-                        <TextBlock Text="Reminds you to take regular short breaks during your working hours." Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="28,0,0,0"/>
                     </StackPanel>
                 </Border>
 
                 <Border Style="{StaticResource ModernCard}">
                     <StackPanel>
-                        <DockPanel Margin="0,0,0,8">
+                        <TextBlock Text="A notification chime will play whenever a warning, break reminder, or lock event is triggered — so you never miss an alert."
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"/>
+                        <DockPanel>
                             <ui:SymbolIcon Symbol="Alert24" FontSize="18" Margin="0,0,10,0"/>
                             <TextBlock Text="Sound Alerts" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <ui:ToggleSwitch IsChecked="{Binding EnableSoundAlerts}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
                         </DockPanel>
-                        <TextBlock Text="Plays a notification sound when a warning or break is triggered." Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="28,0,0,0"/>
                     </StackPanel>
                 </Border>
             </StackPanel>
         </Grid>
 
         <!-- 5: Completion -->
-        <Grid Grid.Row="1" Style="{StaticResource StepContainer}" Visibility="{Binding IsCompletionVisible, Converter={StaticResource BoolToVis}}">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+        <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsCompletionVisible, Converter={StaticResource BoolToVis}}">
+            <StackPanel HorizontalAlignment="Center">
                 <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="64" Margin="0,0,0,24" HorizontalAlignment="Center" Foreground="#4CAF50"/>
                 <TextBlock Style="{StaticResource StepHeading}" Text="Setup Complete!" HorizontalAlignment="Center"/>
                 <TextBlock Style="{StaticResource StepSubHeading}" Text="You're all set. LockerPro is ready to help you manage your rest." HorizontalAlignment="Center" TextAlignment="Center"/>
             </StackPanel>
         </Grid>
+            </Grid>
+        </ScrollViewer>
 
         <!-- Navigation Buttons -->
         <Grid Grid.Row="2" Margin="24,0,24,24">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <ui:Button Grid.Column="0" Content="Back" Command="{Binding PreviousStepCommand}" Appearance="Secondary" Padding="20,8">
+            <ui:Button Grid.Column="0" Content="Close" Command="{Binding CloseCommand}" Appearance="Secondary" Padding="20,8" Margin="0,0,8,0"
+                       Visibility="{Binding IsPreviewMode, Converter={StaticResource BoolToVis}}"/>
+
+            <ui:Button Grid.Column="1" Content="Back" Command="{Binding PreviousStepCommand}" Appearance="Secondary" Padding="20,8">
                 <ui:Button.Style>
                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                         <Setter Property="Visibility" Value="Visible"/>
@@ -271,7 +298,7 @@
                 </ui:Button.Style>
             </ui:Button>
 
-            <ui:Button Grid.Column="2" Content="Continue" Command="{Binding NextStepCommand}" Appearance="Primary" Padding="32,8">
+            <ui:Button Grid.Column="3" Content="Continue" Command="{Binding NextStepCommand}" Appearance="Primary" Padding="32,8">
                 <ui:Button.Style>
                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                         <Setter Property="Visibility" Value="Visible"/>
@@ -287,7 +314,7 @@
                 </ui:Button.Style>
             </ui:Button>
 
-            <ui:Button Grid.Column="2" Content="Start Using LockerPro" Command="{Binding FinishCommand}" Appearance="Primary" Padding="32,8">
+            <ui:Button Grid.Column="3" Content="Start Using LockerPro" Command="{Binding FinishCommand}" Appearance="Primary" Padding="32,8">
                 <ui:Button.Style>
                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                         <Setter Property="Visibility" Value="Collapsed"/>

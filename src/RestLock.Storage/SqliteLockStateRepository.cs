@@ -13,7 +13,7 @@ public class SqliteLockStateRepository : ILockStateRepository
         _connectionString = connectionString;
     }
 
-    public LockState LoadState()
+    public LockState? LoadState()
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();

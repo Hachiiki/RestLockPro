@@ -11,7 +11,7 @@ public class AudioService : IAudioService
 
     public AudioService()
     {
-        string assemblyFolder = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? "";
+        string assemblyFolder = AppContext.BaseDirectory;
         _soundsPath = Path.Combine(assemblyFolder, "Sounds");
     }
 

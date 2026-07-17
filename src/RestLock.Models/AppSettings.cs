@@ -29,4 +29,9 @@ public class AppSettings
 
     // Sound settings
     public bool EnableSoundAlerts { get; set; } = true;
+
+    // Pause functionality
+    public DateTime? PausedUntil { get; set; } = null;
+    public int WeeklyPausesUsed { get; set; } = 0;
+    public DateTime? LastPauseReset { get; set; } = null;
 }

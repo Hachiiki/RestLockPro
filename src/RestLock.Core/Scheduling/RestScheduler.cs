@@ -14,6 +14,7 @@ public class RestScheduler : IScheduler
     public event Action? LockTriggered;
     public event Action? UnlockTriggered;
     public event Action<int>? BreakTriggered;
+    public event Action<TimeSpan?>? TimeRemainingUpdated;
 
     private WarningLevel _currentWarningLevel = WarningLevel.None;
     private bool _isCurrentlyLocked = false;
@@ -72,6 +73,31 @@ public class RestScheduler : IScheduler
     private void CheckSchedule()
     {
         var settings = _settingsRepository.LoadSettings();
+
+        // Handle weekly pause limit reset
+        if (settings.LastPauseReset == null || _timeProvider.Now.DayOfWeek == DayOfWeek.Monday && _timeProvider.Now.Date > settings.LastPauseReset.Value.Date)
+        {
+            settings.WeeklyPausesUsed = 0;
+            settings.LastPauseReset = _timeProvider.Now;
+            _settingsRepository.SaveSettings(settings);
+        }
+
+        // Handle active pause
+        if (settings.PausedUntil.HasValue)
+        {
+            if (_timeProvider.Now < settings.PausedUntil.Value)
+            {
+                TimeRemainingUpdated?.Invoke(null); // null indicates paused
+                return;
+            }
+            else
+            {
+                // Pause expired
+                settings.PausedUntil = null;
+                _settingsRepository.SaveSettings(settings);
+            }
+        }
+
         var now = _timeProvider.TimeOfDay;
         var dayOfWeek = _timeProvider.Now.DayOfWeek;
 
@@ -171,6 +197,8 @@ public class RestScheduler : IScheduler
             // WorkEndsAt is tomorrow
             timeUntilLock = new TimeOnly(23, 59, 59, 999) - now + (schedule.WorkEndsAt - TimeOnly.MinValue);
         }
+
+        TimeRemainingUpdated?.Invoke(timeUntilLock);
 
         double minutesLeft = timeUntilLock.TotalMinutes;
 

@@ -14,6 +14,7 @@ public class MainViewModel
     private readonly IServiceProvider _serviceProvider;
     private readonly IAudioService _audioService;
     private readonly ISettingsRepository _settingsRepo;
+    private System.Diagnostics.Process? _watchdogProcess;
 
     public MainViewModel(
         IScheduler scheduler,
@@ -32,6 +33,20 @@ public class MainViewModel
         _scheduler.LockTriggered += OnLockTriggered;
         _scheduler.UnlockTriggered += OnUnlockTriggered;
         _scheduler.BreakTriggered += OnBreakTriggered;
+        _scheduler.TimeRemainingUpdated += OnTimeRemainingUpdated;
+    }
+
+    private void OnTimeRemainingUpdated(TimeSpan? timeRemaining)
+    {
+        var trayIconManager = _serviceProvider.GetRequiredService<RestLock.UI.Services.TrayIconManager>();
+        if (timeRemaining.HasValue)
+        {
+            trayIconManager.UpdateTooltip($"RestLock - Locking in {timeRemaining.Value:hh\\:mm\\:ss}");
+        }
+        else
+        {
+            trayIconManager.UpdateTooltip("RestLock - Paused");
+        }
     }
 
     private void OnBreakTriggered(int breakDurationMinutes)
@@ -163,6 +178,24 @@ public class MainViewModel
 
     private void ShowLockScreens(LockScreenMessageType messageType)
     {
+        // Start the watchdog
+        try
+        {
+            var curProcess = System.Diagnostics.Process.GetCurrentProcess();
+            _watchdogProcess = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "RestLock.Watchdog.exe",
+                Arguments = curProcess.Id.ToString(),
+                UseShellExecute = true,
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+                CreateNoWindow = true
+            });
+        }
+        catch (Exception)
+        {
+            // Log or ignore if watchdog is missing
+        }
+
         // One window per monitor
         var monitorDetector = _serviceProvider.GetRequiredService<IMonitorDetector>();
         var screens = monitorDetector.GetAllMonitors();
@@ -195,6 +228,14 @@ public class MainViewModel
 
     private void ShowUnlockMessage()
     {
+        // Kill the watchdog gracefully
+        if (_watchdogProcess != null && !_watchdogProcess.HasExited)
+        {
+            try { _watchdogProcess.Kill(); } catch { }
+            _watchdogProcess.Dispose();
+            _watchdogProcess = null;
+        }
+
         var keyboardInterceptor = _serviceProvider.GetRequiredService<IKeyboardInterceptor>();
         keyboardInterceptor.StopBlocking();
         

@@ -19,6 +19,9 @@ dotnet-install-new.ps1
 *.user
 *.userosscache
 *.sln.docstates
+*.userprefs
+*.DotSettings*
+_ReSharper.*/
 
 ## .NET
 *.deps.json

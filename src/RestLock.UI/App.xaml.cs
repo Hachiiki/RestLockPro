@@ -89,6 +89,9 @@ public partial class App : Application
 
             var scheduler = _host.Services.GetRequiredService<IScheduler>();
             _ = scheduler.StartAsync();
+
+            // Auto-update check (fire-and-forget, 3s delay to not slow startup)
+            _ = Task.Delay(3000).ContinueWith(_ => RestLock.UI.Services.AutoUpdateService.CheckForUpdatesAsync());
         }
 
         base.OnStartup(e);

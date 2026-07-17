@@ -43,6 +43,8 @@ public partial class OnboardingViewModel : ObservableObject
     [ObservableProperty] private bool _enableBreakReminders = false;
     [ObservableProperty] private bool _enableSoundAlerts = true;
 
+    [ObservableProperty] private bool _isPreviewMode;
+
     public Action? RequestClose;
 
     public OnboardingViewModel(ISettingsRepository settingsRepo, IScheduler scheduler, MainViewModel mainViewModel)
@@ -99,8 +101,20 @@ public partial class OnboardingViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void Close()
+    {
+        RequestClose?.Invoke();
+    }
+
+    [RelayCommand]
     private void Finish()
     {
+        if (IsPreviewMode)
+        {
+            RequestClose?.Invoke();
+            return;
+        }
+
         var settings = _settingsRepo.LoadSettings();
         
         settings.UsageMode = SelectedUsageMode;

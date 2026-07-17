@@ -309,15 +309,26 @@
             </TextBlock.Style>
         </TextBlock>
 
-        <!-- Save Button -->
-        <ui:Button Grid.Row="3" 
-                   Content="Save &amp; Start" 
-                   Command="{Binding SaveCommand}"
-                   Appearance="Primary"
-                   Height="44" 
-                   FontSize="15" 
-                   FontWeight="SemiBold"
-                   Margin="20,0,20,20"
-                   HorizontalAlignment="Stretch"/>
+        <!-- Buttons -->
+        <Grid Grid.Row="3" Margin="20,0,20,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <ui:Button Grid.Column="0" Content="Export" Command="{Binding ExportSettingsCommand}" Appearance="Secondary" Height="44" Margin="0,0,8,0" Width="100"/>
+            <ui:Button Grid.Column="1" Content="Import" Command="{Binding ImportSettingsCommand}" Appearance="Secondary" Height="44" Margin="0,0,0,0" Width="100"/>
+
+            <ui:Button Grid.Column="2" 
+                       Content="Save &amp; Start" 
+                       Command="{Binding SaveCommand}"
+                       Appearance="Primary"
+                       Height="44" 
+                       FontSize="15" 
+                       FontWeight="SemiBold"
+                       HorizontalAlignment="Stretch"
+                       Margin="16,0,0,0"/>
+        </Grid>
     </Grid>
 </ui:FluentWindow>

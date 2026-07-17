@@ -8,6 +8,7 @@ public interface IScheduler
     event Action LockTriggered;
     event Action UnlockTriggered;
     event Action<int> BreakTriggered;
+    event Action<TimeSpan?> TimeRemainingUpdated;
 
     Task StartAsync(CancellationToken cancellationToken = default);
     void Stop();

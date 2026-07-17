@@ -110,12 +110,19 @@ public partial class SettingsViewModel : ObservableObject
         _mainViewModel = mainViewModel;
         _sessionRepo = sessionRepo;
 
+        Reload();
+        LoadStatistics();
+    }
+
+    private void Reload()
+    {
         var current = _settingsRepo.LoadSettings();
 
         // Load weekday/weekend
         Weekday.Load(current.WeekdaySchedule);
         Weekend.Load(current.WeekendSchedule);
 
+        Overrides.Clear();
         // Load overrides
         foreach (DayOfWeek day in Enum.GetValues(typeof(DayOfWeek)))
         {
@@ -143,8 +150,50 @@ public partial class SettingsViewModel : ObservableObject
         BreakDurationMinutes = current.BreakDurationMinutes;
 
         EnableSoundAlerts = current.EnableSoundAlerts;
+    }
 
-        LoadStatistics();
+    [RelayCommand]
+    private void ExportSettings()
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Filter = "JSON files (*.json)|*.json",
+            DefaultExt = ".json",
+            FileName = "RestLockConfig.json"
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            var settings = _settingsRepo.LoadSettings();
+            string json = System.Text.Json.JsonSerializer.Serialize(settings, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            System.IO.File.WriteAllText(dialog.FileName, json);
+        }
+    }
+
+    [RelayCommand]
+    private void ImportSettings()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "JSON files (*.json)|*.json"
+        };
+        if (dialog.ShowDialog() == true)
+        {
+            try
+            {
+                string json = System.IO.File.ReadAllText(dialog.FileName);
+                var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json);
+                if (settings != null)
+                {
+                    _settingsRepo.SaveSettings(settings);
+                    Reload();
+                    ErrorMessage = "Settings imported successfully!";
+                }
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = "Import failed: " + ex.Message;
+            }
+        }
     }
 
     private void LoadStatistics()

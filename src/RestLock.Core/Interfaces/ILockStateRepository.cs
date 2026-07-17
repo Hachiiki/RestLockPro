@@ -4,7 +4,7 @@ namespace RestLock.Core.Interfaces;
 
 public interface ILockStateRepository
 {
-    LockState LoadState();
+    LockState? LoadState();
     void SaveState(LockState state);
     void DeleteState();
 }

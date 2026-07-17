@@ -118,6 +118,23 @@ public partial class PreviewDashboardViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void PreviewOnboarding()
+    {
+        var vm = new OnboardingViewModel(
+            _serviceProvider.GetRequiredService<ISettingsRepository>(),
+            _serviceProvider.GetRequiredService<IScheduler>(),
+            _serviceProvider.GetRequiredService<MainViewModel>())
+        {
+            IsPreviewMode = true
+        };
+
+        var window = new OnboardingWindow(vm, previewMode: true);
+        vm.RequestClose = () => window.Close();
+        window.Show();
+        _openPreviews.Add(window);
+    }
+
+    [RelayCommand]
     private void CloseAll()
     {
         foreach (var w in _openPreviews.ToList())

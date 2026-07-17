@@ -29,6 +29,12 @@ public sealed class LowLevelKeyboardHook : IKeyboardInterceptor, IDisposable
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr GetModuleHandle(string lpModuleName);
 
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    private const int VK_CONTROL = 0x11;
+    private const int VK_SHIFT = 0x10;
+
     [StructLayout(LayoutKind.Sequential)]
     private struct KBDLLHOOKSTRUCT
     {
@@ -75,6 +81,9 @@ public sealed class LowLevelKeyboardHook : IKeyboardInterceptor, IDisposable
         {
             var hookStruct = Marshal.PtrToStructure<KBDLLHOOKSTRUCT>(lParam);
             
+            bool ctrlDown = (GetAsyncKeyState(VK_CONTROL) & 0x8000) != 0;
+            bool shiftDown = (GetAsyncKeyState(VK_SHIFT) & 0x8000) != 0;
+
             // Block Win key
             if (hookStruct.vkCode == VK_LWIN || hookStruct.vkCode == VK_RWIN)
                 return (IntPtr)1;
@@ -91,8 +100,12 @@ public sealed class LowLevelKeyboardHook : IKeyboardInterceptor, IDisposable
             if (hookStruct.vkCode == VK_ESCAPE && (hookStruct.flags & 0x20) != 0)
                 return (IntPtr)1;
 
-            // Block Ctrl+Escape
-            if (hookStruct.vkCode == VK_ESCAPE && (Control.ModifierKeys & Keys.Control) != 0)
+            // Block Ctrl+Escape (Start Menu)
+            if (hookStruct.vkCode == VK_ESCAPE && ctrlDown && !shiftDown)
+                return (IntPtr)1;
+
+            // Block Ctrl+Shift+Escape (Task Manager)
+            if (hookStruct.vkCode == VK_ESCAPE && ctrlDown && shiftDown)
                 return (IntPtr)1;
         }
         return CallNextHookEx(_hookId, nCode, wParam, lParam);
