@@ -5,6 +5,7 @@
     <ProjectReference Include="..\RestLock.Models\RestLock.Models.csproj" />
     <ProjectReference Include="..\RestLock.Services\RestLock.Services.csproj" />
     <ProjectReference Include="..\RestLock.Infrastructure\RestLock.Infrastructure.csproj" />
+    <ProjectReference Include="..\RestLock.Watchdog\RestLock.Watchdog.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -20,10 +21,29 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Company>RestLock</Company>
+    <Product>RestLock</Product>
   </PropertyGroup>
 
   <ItemGroup>
     <Content Include="Sounds\*.*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <Target Name="PublishWatchdogAlongsideMain" AfterTargets="Publish"
+          Condition="'$(RuntimeIdentifier)' != '' AND '$(PublishDir)' != ''">
+
+    <PropertyGroup>
+      <WatchdogProjectPath>$(MSBuildThisFileDirectory)..\RestLock.Watchdog\RestLock.Watchdog.csproj</WatchdogProjectPath>
+      <_SelfContainedValue Condition="'$(SelfContained)' == ''">true</_SelfContainedValue>
+      <_SelfContainedValue Condition="'$(SelfContained)' != ''">$(SelfContained)</_SelfContainedValue>
+    </PropertyGroup>
+
+    <Exec Command='dotnet publish "$(WatchdogProjectPath)" -c $(Configuration) -r $(RuntimeIdentifier) --self-contained $(_SelfContainedValue) -p:PublishSingleFile=true -o "$(PublishDir)"'
+          ConsoleToMSBuild="true" />
+  </Target>
 
 </Project>

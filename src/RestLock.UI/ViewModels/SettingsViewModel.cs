@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using RestLock.Core.Interfaces;
 using RestLock.Models;
+using RestLock.Services.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -78,6 +79,7 @@ public partial class SettingsViewModel : ObservableObject
     private readonly IScheduler _scheduler;
     private readonly MainViewModel _mainViewModel;
     private readonly ISessionRepository _sessionRepo;
+    private readonly IStartupRegistrar _startupRegistrar;
 
     public DailyScheduleViewModel Weekday { get; } = new("Weekday");
     public DailyScheduleViewModel Weekend { get; } = new("Weekend");
@@ -94,6 +96,9 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private bool _enableSoundAlerts;
 
+    // Start with Windows — backed by the Windows Run registry key, not SQLite.
+    [ObservableProperty] private bool _startWithWindows;
+
     [ObservableProperty]
     private string _errorMessage = string.Empty;
 
@@ -103,12 +108,13 @@ public partial class SettingsViewModel : ObservableObject
 
     public Action? RequestClose;
 
-    public SettingsViewModel(ISettingsRepository settingsRepo, IScheduler scheduler, MainViewModel mainViewModel, ISessionRepository sessionRepo)
+    public SettingsViewModel(ISettingsRepository settingsRepo, IScheduler scheduler, MainViewModel mainViewModel, ISessionRepository sessionRepo, IStartupRegistrar startupRegistrar)
     {
         _settingsRepo = settingsRepo;
         _scheduler = scheduler;
         _mainViewModel = mainViewModel;
         _sessionRepo = sessionRepo;
+        _startupRegistrar = startupRegistrar;
 
         Reload();
         LoadStatistics();
@@ -150,6 +156,10 @@ public partial class SettingsViewModel : ObservableObject
         BreakDurationMinutes = current.BreakDurationMinutes;
 
         EnableSoundAlerts = current.EnableSoundAlerts;
+
+        // Auto-start is stored in the registry, not in AppSettings.
+        try { StartWithWindows = _startupRegistrar.IsStartupEnabled(); }
+        catch { StartWithWindows = false; }
     }
 
     [RelayCommand]
@@ -244,6 +254,19 @@ public partial class SettingsViewModel : ObservableObject
         bool wasConfigured = settings.IsConfigured;
         settings.IsConfigured = true;
         _settingsRepo.SaveSettings(settings);
+
+        // Apply the auto-start choice from the toggle.
+        try
+        {
+            if (StartWithWindows)
+                _startupRegistrar.EnableStartup();
+            else
+                _startupRegistrar.DisableStartup();
+        }
+        catch
+        {
+            // Registry failures should not abort Save.
+        }
 
         RequestClose?.Invoke();
         

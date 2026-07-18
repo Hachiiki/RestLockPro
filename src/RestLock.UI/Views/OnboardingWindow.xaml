@@ -52,7 +52,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="LockerPro Setup">
+        <ui:TitleBar Grid.Row="0" Title="RestLock Setup">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon />
             </ui:TitleBar.Icon>
@@ -65,7 +65,7 @@
         <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsWelcomeVisible, Converter={StaticResource BoolToVis}}">
             <StackPanel HorizontalAlignment="Center">
                 <ui:SymbolIcon Symbol="HandWave24" FontSize="64" Margin="0,0,0,24" HorizontalAlignment="Center" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"/>
-                <TextBlock Style="{StaticResource StepHeading}" Text="Welcome to LockerPro" HorizontalAlignment="Center"/>
+                <TextBlock Style="{StaticResource StepHeading}" Text="Welcome to RestLock" HorizontalAlignment="Center"/>
                 <TextBlock Style="{StaticResource StepSubHeading}" Text="This app helps you manage rest, focus, and screen locking in a simple way.&#x0a;Let’s set up the basics in just a few steps." HorizontalAlignment="Center" TextAlignment="Center"/>
             </StackPanel>
         </Grid>
@@ -73,7 +73,7 @@
         <!-- 1: Usage Selection -->
         <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsUsageVisible, Converter={StaticResource BoolToVis}}">
             <StackPanel>
-                <TextBlock Style="{StaticResource StepHeading}" Text="How would you like to use LockerPro?" HorizontalAlignment="Center"/>
+                <TextBlock Style="{StaticResource StepHeading}" Text="How would you like to use RestLock?" HorizontalAlignment="Center"/>
                 <TextBlock Style="{StaticResource StepSubHeading}" Text="Choose Work for a productivity-focused setup or Gaming for a more relaxed evening schedule." HorizontalAlignment="Center" TextAlignment="Center"/>
                 
                 <Grid Margin="0,20,0,0">
@@ -126,7 +126,7 @@
                                    Text="How the schedule works"/>
                         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" LineHeight="22">
                             <Run FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Work End"/>
-                            <Run Text=" — The time your productive period finishes. Once reached, LockerPro begins the lock sequence — your screen locks and rest period starts."/>
+                            <Run Text=" — The time your productive period finishes. Once reached, RestLock begins the lock sequence — your screen locks and rest period starts."/>
                         </TextBlock>
                         <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,8,0,0" LineHeight="22">
                             <Run FontWeight="SemiBold" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Rest End"/>
@@ -216,7 +216,7 @@
         <Grid Style="{StaticResource StepContainer}" Visibility="{Binding IsPreferencesVisible, Converter={StaticResource BoolToVis}}">
             <StackPanel>
                 <TextBlock Style="{StaticResource StepHeading}" Text="Experience Preferences"/>
-                <TextBlock Style="{StaticResource StepSubHeading}" Text="Fine-tune how LockerPro interacts with you. These can be changed later in Settings."/>
+                <TextBlock Style="{StaticResource StepSubHeading}" Text="Fine-tune how RestLock interacts with you. These can be changed later in Settings."/>
 
                 <Border Style="{StaticResource ModernCard}">
                     <StackPanel>
@@ -253,6 +253,21 @@
                         </DockPanel>
                     </StackPanel>
                 </Border>
+
+                <Border Style="{StaticResource ModernCard}">
+                    <StackPanel>
+                        <TextBlock Text="RestLock enforces your rest schedule by running automatically when Windows starts. If you disable this, the lock screen will not appear until you manually launch RestLock after each boot."
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"/>
+                        <DockPanel>
+                            <ui:SymbolIcon Symbol="ArrowReset24" FontSize="18" Margin="0,0,10,0"/>
+                            <TextBlock Text="Start with Windows" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <ui:ToggleSwitch x:Name="StartupToggle"
+                                             IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                             Click="StartupToggle_Click"
+                                             HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Grid>
 
@@ -261,7 +276,7 @@
             <StackPanel HorizontalAlignment="Center">
                 <ui:SymbolIcon Symbol="CheckmarkCircle24" FontSize="64" Margin="0,0,0,24" HorizontalAlignment="Center" Foreground="#4CAF50"/>
                 <TextBlock Style="{StaticResource StepHeading}" Text="Setup Complete!" HorizontalAlignment="Center"/>
-                <TextBlock Style="{StaticResource StepSubHeading}" Text="You're all set. LockerPro is ready to help you manage your rest." HorizontalAlignment="Center" TextAlignment="Center"/>
+                <TextBlock Style="{StaticResource StepSubHeading}" Text="You're all set. RestLock is ready to help you manage your rest." HorizontalAlignment="Center" TextAlignment="Center"/>
             </StackPanel>
         </Grid>
             </Grid>
@@ -314,7 +329,7 @@
                 </ui:Button.Style>
             </ui:Button>
 
-            <ui:Button Grid.Column="3" Content="Start Using LockerPro" Command="{Binding FinishCommand}" Appearance="Primary" Padding="32,8">
+            <ui:Button Grid.Column="3" Content="Start Using RestLock" Command="{Binding FinishCommand}" Appearance="Primary" Padding="32,8">
                 <ui:Button.Style>
                     <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
                         <Setter Property="Visibility" Value="Collapsed"/>

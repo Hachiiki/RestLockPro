@@ -123,7 +123,8 @@ public partial class PreviewDashboardViewModel : ObservableObject
         var vm = new OnboardingViewModel(
             _serviceProvider.GetRequiredService<ISettingsRepository>(),
             _serviceProvider.GetRequiredService<IScheduler>(),
-            _serviceProvider.GetRequiredService<MainViewModel>())
+            _serviceProvider.GetRequiredService<MainViewModel>(),
+            _serviceProvider.GetRequiredService<RestLock.Services.Interfaces.IStartupRegistrar>())
         {
             IsPreviewMode = true
         };

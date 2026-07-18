@@ -222,6 +222,22 @@
                             </DockPanel>
                         </Border>
 
+                        <!-- Start with Windows -->
+                        <Border Style="{StaticResource ModernCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <ui:SymbolIcon Symbol="ArrowReset24" FontSize="18" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Start with Windows" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <ui:ToggleSwitch x:Name="StartupToggle"
+                                                     IsChecked="{Binding StartWithWindows, Mode=TwoWay}"
+                                                     Click="StartupToggle_Click"
+                                                     HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+                                </DockPanel>
+                                <TextBlock Text="When enabled, RestLock launches automatically when Windows starts so your rest schedule is always enforced. Disabling this means the lock screen will not appear until you manually launch RestLock after each boot."
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" LineHeight="20"/>
+                            </StackPanel>
+                        </Border>
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

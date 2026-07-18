@@ -6,8 +6,6 @@ obj/
 ## Graph analysis
 graphify-out/
 
-## Tests
-tests/
 
 ## Dotnet install scripts
 dotnet-install.ps1

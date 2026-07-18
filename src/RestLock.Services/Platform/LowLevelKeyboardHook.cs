@@ -1,5 +1,4 @@
 using RestLock.Services.Interfaces;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace RestLock.Services.Platform;
@@ -57,12 +56,17 @@ public sealed class LowLevelKeyboardHook : IKeyboardInterceptor, IDisposable
     {
         if (_hookId == IntPtr.Zero)
         {
-            using var curProcess = Process.GetCurrentProcess();
-            using var curModule = curProcess.MainModule;
-            if (curModule != null)
-            {
-                _hookId = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(curModule.ModuleName), 0);
-            }
+            // Passing null! (IntPtr.Zero in some P/Invoke signatures) to GetModuleHandle
+            // returns the handle of the current module — the canonical form for
+            // SetWindowsHookEx WH_KEYBOARD_LL. We don't need to query
+            // Process.GetCurrentProcess().MainModule, which throws Win32Exception
+            // on 32-bit/64-bit access mismatches and InvalidOperationException if the
+            // process has already exited.
+            //
+            // Reference: https://learn.microsoft.com/windows/win32/api/libloaderapi/nf-libloaderapi-getmodulehandlew
+            //            "If this parameter is NULL, GetModuleHandle returns a handle to the file used to create the calling process (.exe file)."
+            IntPtr hModule = GetModuleHandle(null!);
+            _hookId = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, hModule, 0);
         }
     }
 

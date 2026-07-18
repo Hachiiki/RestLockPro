@@ -1,11 +1,39 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <!--
+      WinExe (not Exe) is correct for this headless watchdog even though it
+      has no GUI. WinExe targets the Windows subsystem, which means the
+      process starts with NO console window attached. With OutputType=Exe,
+      the process would briefly flash a console window on every spawn
+      (twice per watchdog restart — which the WatchdogManager can trigger
+      every 2 seconds if the user is fighting it via Task Manager).
+
+      The watchdog is spawned with UseShellExecute=false + CreateNoWindow=true
+      from WatchdogManager, which is redundant with WinExe but harmless —
+      belt-and-suspenders to guarantee no visible window in any scenario.
+    -->
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <!-- We don't want a console window popping up -->
+
+    <!--
+      Assembly name + product name shown in Task Manager / Process Explorer.
+      Keep it consistent with the main app's branding so the user can
+      recognize what `RestLock.Watchdog.exe` is when they see it running.
+    -->
+    <AssemblyName>RestLock.Watchdog</AssemblyName>
+    <Product>RestLock Watchdog</Product>
+    <Company>RestLock</Company>
+
+    <!--
+      Suppress the default app.manifest that .NET 8 generates for WinExe
+      projects. The watchdog does not need a manifest — it has no UI, no
+      DPI awareness concerns, no UAC requirements, and no COM registration.
+      This avoids a spurious `<appname>.manifest` file in the output dir.
+    -->
+    <NoWin32Manifest>true</NoWin32Manifest>
   </PropertyGroup>
 
 </Project>

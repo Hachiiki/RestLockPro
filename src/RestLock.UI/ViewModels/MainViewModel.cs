@@ -11,23 +11,45 @@ public class MainViewModel
 {
     private readonly IScheduler _scheduler;
     private readonly ILockStateManager _lockStateManager;
-    private readonly IServiceProvider _serviceProvider;
     private readonly IAudioService _audioService;
     private readonly ISettingsRepository _settingsRepo;
-    private System.Diagnostics.Process? _watchdogProcess;
+
+    // Constructor-injected singletons — replaces the previous service-locator
+    // pattern (_serviceProvider.GetRequiredService<>() inside method bodies).
+    // Constructor injection is the idiomatic DI pattern: faster, testable, and
+    // surfaces dependencies explicitly instead of hiding them inside methods.
+    private readonly ITimeProvider _timeProvider;
+    private readonly IMonitorDetector _monitorDetector;
+    private readonly IKeyboardInterceptor _keyboardInterceptor;
+    private readonly ITaskbarService _taskbarService;
+    private readonly ISystemShutdownService _shutdownService;
+
+    // Cached at construction time. OnTimeRemainingUpdated fires every second,
+    // so resolving this from DI on each call was wasteful.
+    private readonly RestLock.UI.Services.TrayIconManager _trayIconManager;
 
     public MainViewModel(
         IScheduler scheduler,
         ILockStateManager lockStateManager,
-        IServiceProvider serviceProvider,
         IAudioService audioService,
-        ISettingsRepository settingsRepo)
+        ISettingsRepository settingsRepo,
+        RestLock.UI.Services.TrayIconManager trayIconManager,
+        ITimeProvider timeProvider,
+        IMonitorDetector monitorDetector,
+        IKeyboardInterceptor keyboardInterceptor,
+        ITaskbarService taskbarService,
+        ISystemShutdownService shutdownService)
     {
         _scheduler = scheduler;
         _lockStateManager = lockStateManager;
-        _serviceProvider = serviceProvider;
         _audioService = audioService;
         _settingsRepo = settingsRepo;
+        _trayIconManager = trayIconManager;
+        _timeProvider = timeProvider;
+        _monitorDetector = monitorDetector;
+        _keyboardInterceptor = keyboardInterceptor;
+        _taskbarService = taskbarService;
+        _shutdownService = shutdownService;
 
         _scheduler.WarningTriggered += OnWarningTriggered;
         _scheduler.LockTriggered += OnLockTriggered;
@@ -38,14 +60,21 @@ public class MainViewModel
 
     private void OnTimeRemainingUpdated(TimeSpan? timeRemaining)
     {
-        var trayIconManager = _serviceProvider.GetRequiredService<RestLock.UI.Services.TrayIconManager>();
-        if (timeRemaining.HasValue)
+        if (timeRemaining == null)
         {
-            trayIconManager.UpdateTooltip($"RestLock - Locking in {timeRemaining.Value:hh\\:mm\\:ss}");
+            // Scheduler is in an active pause (the "Pause for 2 Hours" tray option).
+            _trayIconManager.UpdateTooltip("RestLock - Paused");
+        }
+        else if (timeRemaining.Value < TimeSpan.Zero)
+        {
+            // Negative sentinel from RestScheduler.CheckWarnings: the scheduler is
+            // snoozed, and the absolute value is the time until snooze ends.
+            var snoozeRemaining = -timeRemaining.Value;
+            _trayIconManager.UpdateTooltip($"RestLock - Snoozed ({snoozeRemaining:mm\\:ss} left)");
         }
         else
         {
-            trayIconManager.UpdateTooltip("RestLock - Paused");
+            _trayIconManager.UpdateTooltip($"RestLock - Locking in {timeRemaining.Value:hh\\:mm\\:ss}");
         }
     }
 
@@ -70,18 +99,21 @@ public class MainViewModel
         {
             // Close any existing warning windows first
             CloseWindowsOfType<WarningWindow>();
-            
+
+            // Load settings ONCE per warning event — previously this was loaded
+            // again inside ShowWarning, causing a redundant SQLite round-trip per
+            // warning level transition.
             var settings = _settingsRepo.LoadSettings();
 
             if (level == WarningLevel.FirstWarning)
             {
                 if (settings.EnableSoundAlerts) _audioService.PlayWarningGentle();
-                ShowWarning("You have 10 minutes left.", "Please finish what you're doing.");
+                ShowWarning("You have 10 minutes left.", "Please finish what you're doing.", settings);
             }
             else if (level == WarningLevel.SecondWarning)
             {
                 if (settings.EnableSoundAlerts) _audioService.PlayWarningInsistent();
-                ShowWarning("5 minutes left.", "Start wrapping things up.");
+                ShowWarning("5 minutes left.", "Start wrapping things up.", settings);
             }
             else if (level == WarningLevel.FinalCountdown)
             {
@@ -98,12 +130,10 @@ public class MainViewModel
             CloseWindowsOfType<WarningWindow>();
             CloseWindowsOfType<CountdownWindow>();
 
-            var settingsRepo = _serviceProvider.GetRequiredService<ISettingsRepository>();
-            var settings = settingsRepo.LoadSettings();
-            var timeProvider = _serviceProvider.GetRequiredService<ITimeProvider>();
-            
+            var settings = _settingsRepo.LoadSettings();
+
             // Determine unlock date/time
-            DateTime now = timeProvider.Now;
+            DateTime now = _timeProvider.Now;
             var dayOfWeek = now.DayOfWeek;
             DailySchedule activeSchedule;
             if (settings.Schedule.Overrides.TryGetValue(dayOfWeek, out var overrideSchedule) && overrideSchedule.IsOverride)
@@ -144,18 +174,15 @@ public class MainViewModel
         }
     }
 
-    private void ShowWarning(string message, string subMessage)
+    private void ShowWarning(string message, string subMessage, AppSettings settings)
     {
-        var settingsRepo = _serviceProvider.GetRequiredService<ISettingsRepository>();
-        var settings = settingsRepo.LoadSettings();
-
         var vm = new WarningViewModel(
-            message, 
-            subMessage, 
-            settings.EnableSnooze ? _scheduler.SnoozeUsesRemaining : 0, 
+            message,
+            subMessage,
+            settings.EnableSnooze ? _scheduler.SnoozeUsesRemaining : 0,
             settings.SnoozeDurationMinutes,
             () => _scheduler.SnoozeWarning());
-            
+
         var window = new WarningWindow();
         window.DataContext = vm;
         vm.RequestClose = () => window.Close();
@@ -167,7 +194,7 @@ public class MainViewModel
         var vm = new CountdownViewModel();
         var window = new CountdownWindow();
         window.DataContext = vm;
-        vm.CountdownFinished = () => 
+        vm.CountdownFinished = () =>
         {
             window.Close();
             // The scheduler will trigger the actual lock when time runs out
@@ -178,80 +205,68 @@ public class MainViewModel
 
     private void ShowLockScreens(LockScreenMessageType messageType)
     {
-        // Start the watchdog
-        try
-        {
-            var curProcess = System.Diagnostics.Process.GetCurrentProcess();
-            _watchdogProcess = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = "RestLock.Watchdog.exe",
-                Arguments = curProcess.Id.ToString(),
-                UseShellExecute = true,
-                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
-                CreateNoWindow = true
-            });
-        }
-        catch (Exception)
-        {
-            // Log or ignore if watchdog is missing
-        }
+        // NOTE: The watchdog is now started at app startup by WatchdogManager and runs
+        // for the entire lifetime of the main app — not just during lock screens.
+        // See App.xaml.cs OnStartup and RestLock.UI.Services.WatchdogManager.
 
         // One window per monitor
-        var monitorDetector = _serviceProvider.GetRequiredService<IMonitorDetector>();
-        var screens = monitorDetector.GetAllMonitors();
-        
-        var keyboardInterceptor = _serviceProvider.GetRequiredService<IKeyboardInterceptor>();
-        keyboardInterceptor.StartBlocking();
-        
-        var taskbarService = _serviceProvider.GetRequiredService<ITaskbarService>();
-        taskbarService.Hide();
+        var screens = _monitorDetector.GetAllMonitors();
+
+        _keyboardInterceptor.StartBlocking();
+        _taskbarService.Hide();
 
         foreach (var screen in screens)
         {
-            var vm = new LockScreenViewModel(
-                _serviceProvider.GetRequiredService<ISystemShutdownService>(),
-                _lockStateManager,
-                messageType);
-                
+            var vm = new LockScreenViewModel(_shutdownService, _lockStateManager, messageType);
+
             var window = new LockScreenWindow();
             window.DataContext = vm;
-            
+
             // Position window over the specific monitor
             window.Left = screen.Left;
             window.Top = screen.Top;
             window.Width = screen.Width;
             window.Height = screen.Height;
-            
+
             window.Show();
         }
     }
 
     private void ShowUnlockMessage()
     {
-        // Kill the watchdog gracefully
-        if (_watchdogProcess != null && !_watchdogProcess.HasExited)
-        {
-            try { _watchdogProcess.Kill(); } catch { }
-            _watchdogProcess.Dispose();
-            _watchdogProcess = null;
-        }
+        // NOTE: The watchdog is no longer killed here — it now runs for the entire
+        // lifetime of the main app and is only stopped by WatchdogManager.Stop()
+        // (called from App.OnExit).
 
-        var keyboardInterceptor = _serviceProvider.GetRequiredService<IKeyboardInterceptor>();
-        keyboardInterceptor.StopBlocking();
-        
-        var taskbarService = _serviceProvider.GetRequiredService<ITaskbarService>();
-        taskbarService.Show();
+        _keyboardInterceptor.StopBlocking();
+        _taskbarService.Show();
 
         var vm = new UnlockViewModel();
         var window = new UnlockOverlay();
         window.DataContext = vm;
         window.Show();
-        
-        // Close after a few seconds
-        Task.Delay(3000).ContinueWith(_ => 
+
+        // Close after a few seconds — async with proper error handling so an
+        // unobserved task exception can never fire from here.
+        _ = CloseWindowAfterDelayAsync(window, TimeSpan.FromSeconds(3));
+    }
+
+    private static async Task CloseWindowAfterDelayAsync(Window window, TimeSpan delay)
+    {
+        try
         {
-            Application.Current.Dispatcher.Invoke(() => window.Close());
-        });
+            await Task.Delay(delay).ConfigureAwait(false);
+            Application.Current?.Dispatcher?.Invoke(() =>
+            {
+                try { window.Close(); }
+                catch { /* window might already be closed */ }
+            });
+        }
+        catch
+        {
+            // Best effort — if the delay is cancelled or the app is shutting down,
+            // do nothing. Never propagate an exception from a fire-and-forget task.
+        }
     }
 
     private void CloseWindowsOfType<T>() where T : Window

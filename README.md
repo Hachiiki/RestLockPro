@@ -1,4 +1,4 @@
-# LockerPro
+# RestLock
 
 A WPF desktop application for managing screen locking with scheduled rest reminders.
 

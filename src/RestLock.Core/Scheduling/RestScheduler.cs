@@ -74,8 +74,12 @@ public class RestScheduler : IScheduler
     {
         var settings = _settingsRepository.LoadSettings();
 
-        // Handle weekly pause limit reset
-        if (settings.LastPauseReset == null || _timeProvider.Now.DayOfWeek == DayOfWeek.Monday && _timeProvider.Now.Date > settings.LastPauseReset.Value.Date)
+        // Handle weekly pause limit reset.
+        // We reset if (a) it's never been reset, (b) we've crossed an ISO-week
+        // boundary (Monday) since the last reset, or (c) it's been more than 7
+        // days since the last reset (catches cases where the app wasn't running
+        // on Monday to do the reset on schedule).
+        if (ShouldResetWeeklyPauses(_timeProvider.Now, settings.LastPauseReset))
         {
             settings.WeeklyPausesUsed = 0;
             settings.LastPauseReset = _timeProvider.Now;
@@ -181,12 +185,8 @@ public class RestScheduler : IScheduler
 
     private void CheckWarnings(TimeOnly now, DailySchedule schedule)
     {
-        if (_snoozeUntil.HasValue && _timeProvider.Now < _snoozeUntil.Value)
-        {
-            return; // Snoozed
-        }
-
-        // Calculate time remaining until lock
+        // Calculate time remaining until lock — needed for both the snoozed and
+        // non-snoozed branches so we can update the tray tooltip in either case.
         TimeSpan timeUntilLock;
         if (now <= schedule.WorkEndsAt)
         {
@@ -196,6 +196,23 @@ public class RestScheduler : IScheduler
         {
             // WorkEndsAt is tomorrow
             timeUntilLock = new TimeOnly(23, 59, 59, 999) - now + (schedule.WorkEndsAt - TimeOnly.MinValue);
+        }
+
+        // While snoozed, keep firing TimeRemainingUpdated with the snooze-end
+        // time so the tray tooltip updates instead of freezing at the value
+        // from just before snooze started. We use a negative TimeSpan as a
+        // sentinel so the UI can distinguish "X time until lock" from
+        // "snoozed until Y" if it ever wants to. For now, the UI just displays
+        // the value formatted as hh:mm:ss which works for both cases.
+        if (_snoozeUntil.HasValue && _timeProvider.Now < _snoozeUntil.Value)
+        {
+            var snoozeRemaining = _snoozeUntil.Value - _timeProvider.Now;
+            // Negative sentinel: distinguishes snooze countdown from lock countdown.
+            // MainViewModel.OnTimeRemainingUpdated currently formats only the absolute
+            // value implicitly (TimeSpan formatting ignores sign), but if the UI ever
+            // wants to differentiate, it can check `timeRemaining < TimeSpan.Zero`.
+            TimeRemainingUpdated?.Invoke(-snoozeRemaining);
+            return;
         }
 
         TimeRemainingUpdated?.Invoke(timeUntilLock);
@@ -219,5 +236,44 @@ public class RestScheduler : IScheduler
         {
             _currentWarningLevel = WarningLevel.None;
         }
+    }
+
+    /// <summary>
+    /// Determines whether the weekly pause counter should be reset based on the
+    /// current time and the last reset timestamp. Handles three cases:
+    ///   1. Never reset before (null) → reset.
+    ///   2. More than 7 days since last reset → reset (catches cases where the
+    ///      app wasn't running on Monday to do the reset on schedule).
+    ///   3. Crossed an ISO-week boundary (Monday) since the last reset → reset.
+    /// </summary>
+    private static bool ShouldResetWeeklyPauses(DateTime now, DateTime? lastReset)
+    {
+        if (lastReset == null)
+            return true;
+
+        var last = lastReset.Value.Date;
+
+        // Hard fallback: > 7 days since last reset → definitely reset.
+        if (now.Date > last.AddDays(7))
+            return true;
+
+        // ISO week boundary: find the most recent Monday at or before today, and
+        // the most recent Monday at or before the last reset. If they differ,
+        // we've crossed a week boundary → reset.
+        var thisWeeksMonday = GetMostRecentMonday(now.Date);
+        var lastResetWeeksMonday = GetMostRecentMonday(last);
+
+        return thisWeeksMonday > lastResetWeeksMonday;
+    }
+
+    /// <summary>
+    /// Returns the most recent Monday at or before the given date (date-only, no time).
+    /// </summary>
+    private static DateTime GetMostRecentMonday(DateTime date)
+    {
+        // DayOfWeek.Sunday == 0, DayOfWeek.Monday == 1, ..., DayOfWeek.Saturday == 6.
+        // We want to roll back to the most recent Monday.
+        int daysSinceMonday = ((int)date.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7;
+        return date.AddDays(-daysSinceMonday).Date;
     }
 }

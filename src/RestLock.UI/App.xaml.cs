@@ -5,7 +5,7 @@ using RestLock.Infrastructure.DependencyInjection;
 using RestLock.Infrastructure.Logging;
 using RestLock.Storage;
 using RestLock.UI.ViewModels;
-using RestLock.Services.Interfaces;
+using System.IO;
 using System.Windows;
 using System.Threading;
 
@@ -22,15 +22,11 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (s, args) =>
         {
             var ex = args.ExceptionObject as Exception;
-            System.IO.File.AppendAllText(
-                System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RestLock", "crash.log"),
-                $"[{DateTime.Now}] FATAL: {ex?.Message}\n{ex?.StackTrace}\n\n");
+            AppendCrashLog("FATAL", ex?.Message, ex?.StackTrace);
         };
         this.DispatcherUnhandledException += (s, args) =>
         {
-            System.IO.File.AppendAllText(
-                System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RestLock", "crash.log"),
-                $"[{DateTime.Now}] UI ERROR: {args.Exception.Message}\n{args.Exception.StackTrace}\n\n");
+            AppendCrashLog("UI ERROR", args.Exception.Message, args.Exception.StackTrace);
             args.Handled = true; // Prevent crash
         };
 
@@ -56,17 +52,23 @@ public partial class App : Application
                 services.AddTransient<SettingsViewModel>();
                 services.AddTransient<OnboardingViewModel>();
                 services.AddSingleton<RestLock.UI.Services.TrayIconManager>();
+                services.AddSingleton<RestLock.UI.Services.WatchdogManager>();
             })
             .Build();
 
         await _host.StartAsync();
 
-        // Register startup if not already registered (first run)
-        var startupRegistrar = _host.Services.GetRequiredService<IStartupRegistrar>();
-        if (!startupRegistrar.IsStartupEnabled())
-        {
-            startupRegistrar.EnableStartup();
-        }
+        // Start the watchdog immediately — it should be running for the entire
+        // lifetime of the main app, not just during lock screens. The watchdog
+        // restarts the main app if it is forcefully killed (e.g. via Task Manager),
+        // and the main app's WatchdogManager restarts the watchdog if it is killed.
+        // This mutual protection makes it very hard for the user to bypass the rest
+        // schedule by force-closing RestLock.
+        var watchdogManager = _host.Services.GetRequiredService<RestLock.UI.Services.WatchdogManager>();
+        watchdogManager.Start();
+
+        // NOTE: Startup registration is now opt-in via the Onboarding screen,
+        // and can be toggled later from Settings. Do NOT auto-enable here.
 
         var settingsRepo = _host.Services.GetRequiredService<ISettingsRepository>();
         var settings = settingsRepo.LoadSettings();
@@ -74,6 +76,13 @@ public partial class App : Application
         // Initialize Tray Icon
         var trayIconManager = _host.Services.GetRequiredService<RestLock.UI.Services.TrayIconManager>();
         trayIconManager.Initialize();
+
+        // Show the Windows-compatibility warning once if the user is running
+        // on Windows 10 or below AND they haven't previously dismissed it.
+        // RestLock is designed for Windows 11 (Mica backdrops, Fluent Design).
+        // On Windows 10 the app still works but Mica may not render — we let
+        // the user know with a non-blocking dialog they can dismiss forever.
+        ShowCompatibilityWarningIfNeeded();
 
         if (!settings.IsConfigured)
         {
@@ -90,17 +99,154 @@ public partial class App : Application
             var scheduler = _host.Services.GetRequiredService<IScheduler>();
             _ = scheduler.StartAsync();
 
-            // Auto-update check (fire-and-forget, 3s delay to not slow startup)
-            _ = Task.Delay(3000).ContinueWith(_ => RestLock.UI.Services.AutoUpdateService.CheckForUpdatesAsync());
+            // Auto-update check (async with proper error handling — never crash the app
+            // for an update check, and never leave an unobserved task exception).
+            _ = RunUpdateCheckAsync();
         }
 
         base.OnStartup(e);
+    }
+
+    private static async Task RunUpdateCheckAsync()
+    {
+        try
+        {
+            // 3s delay so we don't slow down startup or hammer GitHub during boot.
+            await Task.Delay(3000).ConfigureAwait(false);
+            await RestLock.UI.Services.AutoUpdateService.CheckForUpdatesAsync().ConfigureAwait(false);
+        }
+        catch
+        {
+            // Silently ignore — AutoUpdateService already swallows its own exceptions,
+            // but this outer guard protects against any future regression.
+        }
+    }
+
+    /// <summary>
+    /// Shows the Windows-compatibility warning dialog if the current OS is below
+    /// Windows 11 AND the user hasn't previously dismissed it. Non-blocking —
+    /// if anything goes wrong (e.g. OS detection fails), the warning is skipped
+    /// so the user is never blocked from using the app.
+    /// </summary>
+    private static void ShowCompatibilityWarningIfNeeded()
+    {
+        try
+        {
+            var tier = RestLock.UI.Services.CompatibilityChecker.Detect();
+
+            // Fully supported (Windows 11+) — no warning needed.
+            if (tier == RestLock.UI.Services.CompatibilityChecker.CompatibilityTier.FullySupported)
+                return;
+
+            // User previously dismissed the warning — don't bother them again.
+            if (RestLock.UI.Services.CompatibilityChecker.IsWarningDismissed())
+                return;
+
+            string osName = RestLock.UI.Services.CompatibilityChecker.GetOsFriendlyName();
+
+            string title;
+            string body;
+            if (tier == RestLock.UI.Services.CompatibilityChecker.CompatibilityTier.PartiallySupported)
+            {
+                // Windows 10
+                title = "Some visual features may be unavailable";
+                body = "RestLock is designed for Windows 11 and uses the Mica backdrop and Fluent Design system. " +
+                       "On Windows 10, the app will still work and your rest schedule will be enforced, but some " +
+                       "visual effects (translucent window backgrounds, certain animations) may not render. " +
+                       "You can continue using RestLock without any issues.";
+            }
+            else
+            {
+                // Below Windows 10 — unsupported
+                title = "Unsupported Windows version";
+                body = "RestLock requires Windows 10 or later. You appear to be running an older version of Windows. " +
+                       "The app may still launch, but some features may not work correctly. " +
+                       "We strongly recommend upgrading to Windows 11 for the best experience.";
+            }
+
+            var vm = new CompatibilityWarningViewModel(title, osName, body);
+            var window = new RestLock.UI.Views.CompatibilityWarningWindow(vm)
+            {
+                // Non-modal — user can interact with the rest of the app while
+                // the warning is visible. They can dismiss it with Continue or
+                // the X button, and optionally check "Don't show again".
+            };
+            vm.RequestClose = () => window.Close();
+            window.Show();
+        }
+        catch
+        {
+            // Never block the app from starting because of a compatibility-check failure.
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // Crash log helpers
+    //
+    // Two-tier rotation policy to prevent the crash log from growing unbounded:
+    //   • Each entry is appended to crash.log
+    //   • If crash.log exceeds CrashLogMaxBytes (1 MB), it is renamed to
+    //     crash.log.1 (deleting any previous crash.log.1 first), and a fresh
+    //     crash.log is started. This keeps at most 2 MB of crash history on
+    //     disk (1 MB live + 1 MB archive) — enough to diagnose most issues
+    //     without filling the user's LocalAppData folder.
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private const long CrashLogMaxBytes = 1 * 1024 * 1024; // 1 MB
+    private static readonly string CrashLogDir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RestLock");
+    private static readonly string CrashLogPath = Path.Combine(CrashLogDir, "crash.log");
+    private static readonly string CrashLogArchivePath = Path.Combine(CrashLogDir, "crash.log.1");
+
+    private static void AppendCrashLog(string level, string? message, string? stackTrace)
+    {
+        try
+        {
+            Directory.CreateDirectory(CrashLogDir);
+
+            // Rotate before appending if the file is already over the size limit.
+            // Best-effort: if rotation fails for any reason (file locked, disk
+            // full), we still try to append to the existing file.
+            try
+            {
+                if (File.Exists(CrashLogPath))
+                {
+                    var fi = new FileInfo(CrashLogPath);
+                    if (fi.Length >= CrashLogMaxBytes)
+                    {
+                        // Delete the previous archive, then move the current log
+                        // to the archive slot. Atomic on Windows via File.Move.
+                        if (File.Exists(CrashLogArchivePath))
+                            File.Delete(CrashLogArchivePath);
+                        File.Move(CrashLogPath, CrashLogArchivePath);
+                    }
+                }
+            }
+            catch
+            {
+                // Rotation failure is non-fatal — continue to append below.
+            }
+
+            var entry = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] {level}: {message}\n{stackTrace}\n\n";
+            File.AppendAllText(CrashLogPath, entry);
+        }
+        catch
+        {
+            // Last-resort swallow: a crash inside the crash logger must NEVER
+            // take the app down. The user will at worst see no log entry for
+            // this particular crash.
+        }
     }
 
     protected override async void OnExit(ExitEventArgs e)
     {
         if (_host != null)
         {
+            // Stop the watchdog FIRST — it writes a clean-exit flag so the watchdog
+            // doesn't restart us during shutdown, then kills the watchdog.
+            var watchdogManager = _host.Services.GetRequiredService<RestLock.UI.Services.WatchdogManager>();
+            watchdogManager.Stop();
+
             var scheduler = _host.Services.GetRequiredService<IScheduler>();
             scheduler.Stop();
             

@@ -1,5 +1,6 @@
 using System;
 using System.Net.Http;
+using System.Reflection;
 using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
@@ -11,7 +12,24 @@ namespace RestLock.UI.Services;
 public static class AutoUpdateService
 {
     private const string GitHubApiUrl = "https://api.github.com/repos/Hachiiki/RestLockPro/releases/latest";
-    private const string CurrentVersion = "1.0.0";
+
+    /// <summary>
+    /// The current app version, read from the <c>AssemblyInformationalVersion</c>
+    /// attribute on this assembly. That attribute is populated by the SDK from
+    /// the <c>&lt;Version&gt;</c> property in <c>RestLock.UI.csproj</c> — so
+    /// updating the version is now a single-line change in the csproj instead
+    /// of needing to remember to update this constant too.
+    ///
+    /// Falls back to "0.0.0" if the attribute is missing (shouldn't happen
+    /// in normal builds, but defensive).
+    /// </summary>
+    private static readonly string CurrentVersion =
+        typeof(AutoUpdateService).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion
+            .Split('+')[0]  // strip build metadata if present (e.g. "1.0.0+abc123" -> "1.0.0")
+            .Trim()
+        ?? "0.0.0";
 
     public static async Task CheckForUpdatesAsync()
     {
@@ -26,10 +44,10 @@ public static class AutoUpdateService
 
             if (!doc.RootElement.TryGetProperty("tag_name", out var tagEl)) return;
             string remoteTag = tagEl.GetString() ?? string.Empty;
-            
+
             // Normalize: strip leading 'v' prefix
             string remoteVersion = remoteTag.TrimStart('v');
-            
+
             string? htmlUrl = doc.RootElement.TryGetProperty("html_url", out var urlEl)
                 ? urlEl.GetString()
                 : GitHubApiUrl;
