@@ -54,7 +54,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="RestLock Setup">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon />
+                <ui:ImageIcon Source="/Assets/app.ico"/>
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
@@ -238,6 +238,18 @@
                             <ui:SymbolIcon Symbol="Timer24" FontSize="18" Margin="0,0,10,0"/>
                             <TextBlock Text="Break Reminders" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
                             <ui:ToggleSwitch IsChecked="{Binding EnableBreakReminders}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource ModernCard}">
+                    <StackPanel>
+                        <TextBlock Text="Periodic reminders to drink water during your productive hours. Stays hydrated, stays focused. The reminder is non-blocking and auto-closes after 30 seconds."
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10" LineHeight="20"/>
+                        <DockPanel>
+                            <ui:SymbolIcon Symbol="Beaker24" FontSize="18" Margin="0,0,10,0"/>
+                            <TextBlock Text="Water Reminders" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <ui:ToggleSwitch IsChecked="{Binding EnableWaterReminders}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
                         </DockPanel>
                     </StackPanel>
                 </Border>

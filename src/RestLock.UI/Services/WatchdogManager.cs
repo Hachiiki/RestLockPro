@@ -38,10 +38,16 @@ public class WatchdogManager : IDisposable
 
     /// <summary>
     /// Path of the flag file that signals to the watchdog that the main app exited
-    /// intentionally. Must match the path used by <c>RestLock.Watchdog/Program.cs</c>.
+    /// intentionally. Must match the path used by <c>RestLock.Watchdog/Program.cs</c>
+    /// AND <c>RestLock.WatchdogService/Worker.cs</c>.
+    ///
+    /// v1.1.0+: Changed from LocalApplicationData (per-user) to CommonApplicationData
+    /// (machine-wide, C:\ProgramData\RestLock\) so the Windows Service (running as
+    /// SYSTEM) can also read the flag. The installer creates this directory with
+    /// Users-modify permissions so the UI (running as the user) can write to it.
     /// </summary>
     private static readonly string CleanExitFlagPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         "RestLock", "clean-exit.flag");
 
     private Process? _watchdogProcess;

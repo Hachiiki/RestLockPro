@@ -30,7 +30,8 @@ public class SqliteSettingsRepository : ISettingsRepository
                    COALESCE(WeekdayWorkEnds, WorkEndsAt), COALESCE(WeekdayRestEnds, RestEndsAt),
                    COALESCE(WeekendWorkEnds, WorkEndsAt), COALESCE(WeekendRestEnds, RestEndsAt),
                    EnableTrayIcon, IsConfigured, EnableSnooze, SnoozeDurationMinutes, MaxSnoozePerSession,
-                   EnableBreaks, WorkIntervalMinutes, BreakDurationMinutes, EnableSoundAlerts
+                   EnableBreaks, WorkIntervalMinutes, BreakDurationMinutes, EnableSoundAlerts,
+                   EnableWaterReminders, WaterIntervalMinutes
             FROM AppSettings 
             WHERE Id = 1";
 
@@ -59,6 +60,8 @@ public class SqliteSettingsRepository : ISettingsRepository
                 if (!reader.IsDBNull(11)) settings.WorkIntervalMinutes = reader.GetInt32(11);
                 if (!reader.IsDBNull(12)) settings.BreakDurationMinutes = reader.GetInt32(12);
                 if (!reader.IsDBNull(13)) settings.EnableSoundAlerts = reader.GetBoolean(13);
+                if (!reader.IsDBNull(14)) settings.EnableWaterReminders = reader.GetBoolean(14);
+                if (!reader.IsDBNull(15)) settings.WaterIntervalMinutes = reader.GetInt32(15);
             }
         }
 
@@ -90,8 +93,8 @@ public class SqliteSettingsRepository : ISettingsRepository
         var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = @"
-            INSERT INTO AppSettings (Id, ApplicationVersion, WorkEndsAt, RestEndsAt, WeekdayWorkEnds, WeekdayRestEnds, WeekendWorkEnds, WeekendRestEnds, EnableTrayIcon, IsConfigured, EnableSnooze, SnoozeDurationMinutes, MaxSnoozePerSession, EnableBreaks, WorkIntervalMinutes, BreakDurationMinutes, EnableSoundAlerts)
-            VALUES (1, $ApplicationVersion, $WorkEndsAt, $RestEndsAt, $WeekdayWorkEnds, $WeekdayRestEnds, $WeekendWorkEnds, $WeekendRestEnds, $EnableTrayIcon, $IsConfigured, $EnableSnooze, $SnoozeDurationMinutes, $MaxSnoozePerSession, $EnableBreaks, $WorkIntervalMinutes, $BreakDurationMinutes, $EnableSoundAlerts)
+            INSERT INTO AppSettings (Id, ApplicationVersion, WorkEndsAt, RestEndsAt, WeekdayWorkEnds, WeekdayRestEnds, WeekendWorkEnds, WeekendRestEnds, EnableTrayIcon, IsConfigured, EnableSnooze, SnoozeDurationMinutes, MaxSnoozePerSession, EnableBreaks, WorkIntervalMinutes, BreakDurationMinutes, EnableSoundAlerts, EnableWaterReminders, WaterIntervalMinutes)
+            VALUES (1, $ApplicationVersion, $WorkEndsAt, $RestEndsAt, $WeekdayWorkEnds, $WeekdayRestEnds, $WeekendWorkEnds, $WeekendRestEnds, $EnableTrayIcon, $IsConfigured, $EnableSnooze, $SnoozeDurationMinutes, $MaxSnoozePerSession, $EnableBreaks, $WorkIntervalMinutes, $BreakDurationMinutes, $EnableSoundAlerts, $EnableWaterReminders, $WaterIntervalMinutes)
             ON CONFLICT(Id) DO UPDATE SET 
                 ApplicationVersion = excluded.ApplicationVersion,
                 WorkEndsAt = excluded.WorkEndsAt,
@@ -108,7 +111,9 @@ public class SqliteSettingsRepository : ISettingsRepository
                 EnableBreaks = excluded.EnableBreaks,
                 WorkIntervalMinutes = excluded.WorkIntervalMinutes,
                 BreakDurationMinutes = excluded.BreakDurationMinutes,
-                EnableSoundAlerts = excluded.EnableSoundAlerts;";
+                EnableSoundAlerts = excluded.EnableSoundAlerts,
+                EnableWaterReminders = excluded.EnableWaterReminders,
+                WaterIntervalMinutes = excluded.WaterIntervalMinutes;";
         
         command.Parameters.AddWithValue("$ApplicationVersion", settings.ApplicationVersion);
         command.Parameters.AddWithValue("$WorkEndsAt", settings.WeekdaySchedule.WorkEndsAt.ToString("HH:mm:ss"));
@@ -128,6 +133,8 @@ public class SqliteSettingsRepository : ISettingsRepository
         command.Parameters.AddWithValue("$WorkIntervalMinutes", settings.WorkIntervalMinutes);
         command.Parameters.AddWithValue("$BreakDurationMinutes", settings.BreakDurationMinutes);
         command.Parameters.AddWithValue("$EnableSoundAlerts", settings.EnableSoundAlerts);
+        command.Parameters.AddWithValue("$EnableWaterReminders", settings.EnableWaterReminders);
+        command.Parameters.AddWithValue("$WaterIntervalMinutes", settings.WaterIntervalMinutes);
         
         command.ExecuteNonQuery();
 

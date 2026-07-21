@@ -37,10 +37,14 @@ internal static class Program
 
     /// <summary>
     /// Path of the flag file that signals an intentional exit. Must match the path
-    /// used by <c>RestLock.UI/Services/WatchdogManager.cs</c>.
+    /// used by <c>RestLock.UI/Services/WatchdogManager.cs</c> AND
+    /// <c>RestLock.WatchdogService/Worker.cs</c>.
+    ///
+    /// v1.1.0+: Changed from LocalApplicationData to CommonApplicationData
+    /// (C:\ProgramData\RestLock\) so the Windows Service can also read it.
     /// </summary>
     private static readonly string CleanExitFlagPath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
         "RestLock", "clean-exit.flag");
 
     private static int Main(string[] args)

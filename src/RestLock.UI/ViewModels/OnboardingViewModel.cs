@@ -43,6 +43,7 @@ public partial class OnboardingViewModel : ObservableObject
     // Preferences
     [ObservableProperty] private bool _enableSnooze = true;
     [ObservableProperty] private bool _enableBreakReminders = false;
+    [ObservableProperty] private bool _enableWaterReminders = false;
     [ObservableProperty] private bool _enableSoundAlerts = true;
 
     // Start with Windows — default ON. User must explicitly confirm disabling it.
@@ -147,6 +148,7 @@ public partial class OnboardingViewModel : ObservableObject
 
         settings.EnableSnooze = EnableSnooze;
         settings.EnableBreaks = EnableBreakReminders;
+        settings.EnableWaterReminders = EnableWaterReminders;
         settings.EnableSoundAlerts = EnableSoundAlerts;
 
         settings.IsConfigured = true;
