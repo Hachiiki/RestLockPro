@@ -25,7 +25,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="RestLock">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon />
+                <ui:ImageIcon Source="/Assets/app.ico"/>
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 

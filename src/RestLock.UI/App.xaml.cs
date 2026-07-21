@@ -66,6 +66,7 @@ public partial class App : Application
                 services.AddTransient<OnboardingViewModel>();
                 services.AddSingleton<RestLock.UI.Services.TrayIconManager>();
                 services.AddSingleton<RestLock.UI.Services.WatchdogManager>();
+                services.AddSingleton<RestLock.UI.Services.UpdateNotificationService>();
             })
             .Build();
 
@@ -112,27 +113,27 @@ public partial class App : Application
             var scheduler = _host.Services.GetRequiredService<IScheduler>();
             _ = scheduler.StartAsync();
 
-            // Auto-update check (async with proper error handling — never crash the app
-            // for an update check, and never leave an unobserved task exception).
-            _ = RunUpdateCheckAsync();
+            // Auto-update check (v1.1.0+): uses UpdateNotificationService instead of
+            // the old static AutoUpdateService. The new service:
+            //   1. Checks GitHub for the latest release
+            //   2. If newer, stores the version + URL (for the Settings banner)
+            //   3. Shows the popup ONLY if the screen is not locked
+            //   4. After unlock, MainViewModel calls ShowNotificationIfNotLocked()
+            //      again so the user sees the popup they missed during lock.
+            // 3s delay so we don't slow down startup or hammer GitHub during boot.
+            var updateService = _host.Services.GetRequiredService<RestLock.UI.Services.UpdateNotificationService>();
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+                    await updateService.CheckAsync().ConfigureAwait(false);
+                }
+                catch { }
+            });
         }
 
         base.OnStartup(e);
-    }
-
-    private static async Task RunUpdateCheckAsync()
-    {
-        try
-        {
-            // 3s delay so we don't slow down startup or hammer GitHub during boot.
-            await Task.Delay(3000).ConfigureAwait(false);
-            await RestLock.UI.Services.AutoUpdateService.CheckForUpdatesAsync().ConfigureAwait(false);
-        }
-        catch
-        {
-            // Silently ignore — AutoUpdateService already swallows its own exceptions,
-            // but this outer guard protects against any future regression.
-        }
     }
 
     /// <summary>

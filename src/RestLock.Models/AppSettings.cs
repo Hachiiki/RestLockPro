@@ -9,7 +9,7 @@ public enum UsageMode
 
 public class AppSettings
 {
-    public string ApplicationVersion { get; set; } = "1.0.0";
+    public string ApplicationVersion { get; set; } = "1.1.0";
     public ScheduleSet Schedule { get; set; } = new ScheduleSet();
     public DailySchedule WeekdaySchedule { get; set; } = new DailySchedule(new TimeOnly(22, 0), new TimeOnly(7, 0));
     public DailySchedule WeekendSchedule { get; set; } = new DailySchedule(new TimeOnly(22, 0), new TimeOnly(7, 0));
@@ -26,6 +26,10 @@ public class AppSettings
     public bool EnableBreaks { get; set; } = false;
     public int WorkIntervalMinutes { get; set; } = 50;
     public int BreakDurationMinutes { get; set; } = 10;
+
+    // Water reminder settings (v1.1.0+)
+    public bool EnableWaterReminders { get; set; } = false;
+    public int WaterIntervalMinutes { get; set; } = 60;
 
     // Sound settings
     public bool EnableSoundAlerts { get; set; } = true;

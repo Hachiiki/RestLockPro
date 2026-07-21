@@ -175,6 +175,32 @@ public static class DatabaseInitializer
             soundsMigrateCmd.ExecuteNonQuery();
         }
 
+        // Migration for Water Reminders (v1.1.0)
+        var checkWaterCmd = connection.CreateCommand();
+        checkWaterCmd.CommandText = "PRAGMA table_info(AppSettings)";
+        bool hasWater = false;
+        using (var reader = checkWaterCmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                if (reader.GetString(1) == "EnableWaterReminders")
+                {
+                    hasWater = true;
+                    break;
+                }
+            }
+        }
+
+        if (!hasWater)
+        {
+            var waterMigrateCmd = connection.CreateCommand();
+            waterMigrateCmd.CommandText = @"
+                ALTER TABLE AppSettings ADD COLUMN EnableWaterReminders INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE AppSettings ADD COLUMN WaterIntervalMinutes INTEGER NOT NULL DEFAULT 60;
+            ";
+            waterMigrateCmd.ExecuteNonQuery();
+        }
+
         return connectionString;
     }
 }

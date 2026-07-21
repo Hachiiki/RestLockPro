@@ -32,6 +32,7 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -39,11 +40,31 @@
 
         <ui:TitleBar Grid.Row="0" Title="RestLock Configuration">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon />
+                <ui:ImageIcon Source="/Assets/app.ico"/>
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
-        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0" Margin="16,8,16,0">
+        <!-- Update Available Banner (v1.1.0+) — only visible when IsUpdateAvailable is true -->
+        <Border Grid.Row="1" Margin="16,8,16,0" Padding="14,10" CornerRadius="8"
+                Background="#1F2937" BorderBrush="#3B82F6" BorderThickness="1"
+                Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <ui:SymbolIcon Symbol="ArrowCircleUp24" FontSize="20" Foreground="#4CC2FF" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <TextBlock VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap">
+                    <Run Text="Update available: v" FontWeight="SemiBold" Foreground="#4CC2FF"/>
+                    <Run Text="{Binding LatestVersion, Mode=OneWay}" FontWeight="SemiBold" Foreground="#4CC2FF"/>
+                    <Run Text=" (you have v"/>
+                    <Run Text="{Binding InstalledVersion, Mode=OneWay}"/>
+                    <Run Text=")"/>
+                </TextBlock>
+                <ui:Button Content="Download" Appearance="Primary" Icon="ArrowDownload24"
+                           Command="{Binding OpenDownloadPageCommand}"
+                           Height="32" FontSize="13" Padding="16,0"
+                           HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+            </DockPanel>
+        </Border>
+
+        <TabControl Grid.Row="2" Background="Transparent" BorderThickness="0" Margin="16,8,16,0">
             
             <!-- ═══ Schedule & Settings Tab ═══ -->
             <TabItem Header="Schedule &amp; Settings">
@@ -192,7 +213,7 @@
                                     <TextBlock Text="Break Reminders (Pomodoro)" FontSize="15" FontWeight="SemiBold"/>
                                     <ui:ToggleSwitch IsChecked="{Binding EnableBreaks}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
                                 </DockPanel>
-                                
+
                                 <StackPanel Visibility="{Binding EnableBreaks, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
                                     <TextBlock Text="Work Interval (Minutes)" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
                                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -210,6 +231,30 @@
                                         </TextBlock>
                                     </StackPanel>
                                 </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Water Reminders (v1.1.0+) -->
+                        <Border Style="{StaticResource ModernCard}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <ui:SymbolIcon Symbol="Beaker24" FontSize="18" Margin="0,0,10,0"/>
+                                    <TextBlock Text="Water Reminders" FontSize="15" FontWeight="SemiBold"/>
+                                    <ui:ToggleSwitch IsChecked="{Binding EnableWaterReminders}" HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+                                </DockPanel>
+
+                                <StackPanel Visibility="{Binding EnableWaterReminders, Converter={StaticResource BoolToVis}}" Margin="0,8,0,0">
+                                    <TextBlock Text="Reminder Interval (Minutes)" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" Margin="0,0,0,4"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Slider Minimum="15" Maximum="180" Value="{Binding WaterIntervalMinutes}" TickFrequency="5" IsSnapToTickEnabled="True" Width="250" Margin="0,0,12,0"/>
+                                        <TextBlock FontWeight="SemiBold" VerticalAlignment="Center">
+                                            <Run Text="{Binding WaterIntervalMinutes}"/><Run Text=" min"/>
+                                        </TextBlock>
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock Text="Non-blocking reminder to drink water during your productive hours. Auto-closes after 30 seconds."
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" LineHeight="20" Margin="0,12,0,0"/>
                             </StackPanel>
                         </Border>
 
@@ -307,10 +352,48 @@
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
+
+            <!-- ═══ What's New Tab ═══ -->
+            <TabItem Header="What's New">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,12,0,0">
+                    <StackPanel>
+                        <!-- Version header -->
+                        <DockPanel Margin="0,0,0,16">
+                            <ui:SymbolIcon Symbol="History24" FontSize="20" Margin="0,0,10,0"/>
+                            <TextBlock Text="Update Log" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="{Binding InstalledVersion, Mode=OneWay, StringFormat='Installed: v{0}'}"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                       FontSize="12" VerticalAlignment="Center"
+                                       HorizontalAlignment="Right" DockPanel.Dock="Right"/>
+                        </DockPanel>
+
+                        <!-- Changelog text -->
+                        <Border Style="{StaticResource ModernCard}">
+                            <TextBlock Text="{Binding ChangelogText}"
+                                       FontSize="13"
+                                       FontFamily="Cascadia Code, Consolas, Courier New"
+                                       TextWrapping="Wrap"
+                                       LineHeight="22"/>
+                        </Border>
+
+                        <!-- Link to full changelog on GitHub -->
+                        <TextBlock Margin="0,8,0,0"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap">
+                            <Run Text="Full changelog available on GitHub:"/>
+                            <Hyperlink NavigateUri="https://github.com/Hachiiki/RestLockPro/blob/main/CHANGELOG.md"
+                                       RequestNavigate="OpenChangelogLink">
+                                <Run Text="CHANGELOG.md" Foreground="#4CC2FF"/>
+                            </Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
         </TabControl>
 
         <!-- Error Message -->
-        <TextBlock Grid.Row="2" FontSize="13" Foreground="#FF5252"
+        <TextBlock Grid.Row="3" FontSize="13" Foreground="#FF5252"
                    HorizontalAlignment="Center" Margin="0,6,0,6"
                    Text="{Binding ErrorMessage}">
             <TextBlock.Style>
@@ -326,25 +409,32 @@
         </TextBlock>
 
         <!-- Buttons -->
-        <Grid Grid.Row="3" Margin="20,0,20,20">
+        <Grid Grid.Row="4" Margin="20,0,20,20">
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <ui:Button Grid.Column="0" Content="Export" Command="{Binding ExportSettingsCommand}" Appearance="Secondary" Height="44" Margin="0,0,8,0" Width="100"/>
-            <ui:Button Grid.Column="1" Content="Import" Command="{Binding ImportSettingsCommand}" Appearance="Secondary" Height="44" Margin="0,0,0,0" Width="100"/>
+            <ui:Button Grid.Column="1" Content="Import" Command="{Binding ImportSettingsCommand}" Appearance="Secondary" Height="44" Margin="0,0,8,0" Width="100"/>
+            <ui:Button Grid.Column="2" Content="Quit RestLock"
+                       Command="{Binding QuitCommand}"
+                       Appearance="Danger"
+                       Height="44"
+                       FontSize="14"
+                       Margin="0,0,16,0"
+                       Width="130"/>
 
-            <ui:Button Grid.Column="2" 
-                       Content="Save &amp; Start" 
+            <ui:Button Grid.Column="3"
+                       Content="Save &amp; Start"
                        Command="{Binding SaveCommand}"
                        Appearance="Primary"
-                       Height="44" 
-                       FontSize="15" 
+                       Height="44"
+                       FontSize="15"
                        FontWeight="SemiBold"
-                       HorizontalAlignment="Stretch"
-                       Margin="16,0,0,0"/>
+                       HorizontalAlignment="Stretch"/>
         </Grid>
     </Grid>
 </ui:FluentWindow>

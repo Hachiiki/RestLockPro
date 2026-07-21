@@ -14,6 +14,7 @@ public class RestScheduler : IScheduler
     public event Action? LockTriggered;
     public event Action? UnlockTriggered;
     public event Action<int>? BreakTriggered;
+    public event Action? WaterTriggered;
     public event Action<TimeSpan?>? TimeRemainingUpdated;
 
     private WarningLevel _currentWarningLevel = WarningLevel.None;
@@ -21,6 +22,7 @@ public class RestScheduler : IScheduler
 
     private DateTime? _snoozeUntil;
     private DateTime? _nextBreakTime;
+    private DateTime? _nextWaterTime;
     private int _usesRemaining = -1;
 
     public int SnoozeUsesRemaining => _usesRemaining;
@@ -125,6 +127,7 @@ public class RestScheduler : IScheduler
                 _isCurrentlyLocked = true;
                 _currentWarningLevel = WarningLevel.None;
                 _nextBreakTime = null;
+                _nextWaterTime = null;
                 LockTriggered?.Invoke();
             }
         }
@@ -135,6 +138,7 @@ public class RestScheduler : IScheduler
                 _isCurrentlyLocked = false;
                 _snoozeUntil = null;
                 _nextBreakTime = null;
+                _nextWaterTime = null;
                 _usesRemaining = settings.MaxSnoozePerSession;
                 UnlockTriggered?.Invoke();
             }
@@ -146,6 +150,7 @@ public class RestScheduler : IScheduler
                 }
                 CheckWarnings(now, activeSchedule);
                 CheckBreaks(settings);
+                CheckWater(settings);
             }
         }
     }
@@ -166,6 +171,30 @@ public class RestScheduler : IScheduler
         {
             BreakTriggered?.Invoke(settings.BreakDurationMinutes);
             _nextBreakTime = _timeProvider.Now.AddMinutes(settings.WorkIntervalMinutes + settings.BreakDurationMinutes);
+        }
+    }
+
+    /// <summary>
+    /// Fires <see cref="WaterTriggered"/> every <see cref="AppSettings.WaterIntervalMinutes"/>
+    /// minutes during the active work period (not during lock or pause). The UI
+    /// shows a non-blocking reminder window; this method just triggers it.
+    /// </summary>
+    private void CheckWater(AppSettings settings)
+    {
+        if (!settings.EnableWaterReminders)
+        {
+            _nextWaterTime = null;
+            return;
+        }
+
+        if (!_nextWaterTime.HasValue)
+        {
+            _nextWaterTime = _timeProvider.Now.AddMinutes(settings.WaterIntervalMinutes);
+        }
+        else if (_timeProvider.Now >= _nextWaterTime.Value)
+        {
+            WaterTriggered?.Invoke();
+            _nextWaterTime = _timeProvider.Now.AddMinutes(settings.WaterIntervalMinutes);
         }
     }
 

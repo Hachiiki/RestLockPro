@@ -1,6 +1,9 @@
 using Wpf.Ui.Controls;
 using RestLock.UI.ViewModels;
+using System.Diagnostics;
 using System.Windows;
+using System.Windows.Documents;
+using System.Windows.Navigation;
 
 namespace RestLock.UI.Views;
 
@@ -49,5 +52,23 @@ public partial class SettingsWindow : FluentWindow
             // User backed out — revert the toggle and the VM state.
             _viewModel.StartWithWindows = true;
         }
+    }
+
+    /// <summary>
+    /// Opens the CHANGELOG.md link on GitHub in the user's default browser.
+    /// Called when the user clicks the hyperlink in the "What's New" tab.
+    /// </summary>
+    private void OpenChangelogLink(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = e.Uri.AbsoluteUri,
+                UseShellExecute = true
+            });
+            e.Handled = true;
+        }
+        catch { }
     }
 }

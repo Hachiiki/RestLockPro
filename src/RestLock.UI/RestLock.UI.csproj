@@ -22,17 +22,28 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
 
+    <!-- Embeds the .ico into the compiled exe so it shows in File Explorer,
+         Taskbar, Alt+Tab. This is a Win32 resource (separate from the WPF
+         Resource below). -->
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
 
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.0</Version>
+    <AssemblyVersion>1.1.0.0</AssemblyVersion>
+    <FileVersion>1.1.0.0</FileVersion>
     <Company>RestLock</Company>
     <Product>RestLock</Product>
   </PropertyGroup>
 
   <ItemGroup>
     <Content Include="Sounds\*.*" CopyToOutputDirectory="PreserveNewest" />
+    <!--
+      WPF Resource (not just Content) so the icon is available to XAML via
+      pack URI: Source="/Assets/app.ico". This is what title bar <ui:ImageIcon>
+      elements need to render the icon. Without this, ApplicationIcon alone
+      only embeds it as a Win32 resource accessible to Explorer/Taskbar but
+      NOT to WPF's resource system.
+    -->
+    <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
   <Target Name="PublishWatchdogAlongsideMain" AfterTargets="Publish"
@@ -40,11 +51,15 @@
 
     <PropertyGroup>
       <WatchdogProjectPath>$(MSBuildThisFileDirectory)..\RestLock.Watchdog\RestLock.Watchdog.csproj</WatchdogProjectPath>
+      <WatchdogServiceProjectPath>$(MSBuildThisFileDirectory)..\RestLock.WatchdogService\RestLock.WatchdogService.csproj</WatchdogServiceProjectPath>
       <_SelfContainedValue Condition="'$(SelfContained)' == ''">true</_SelfContainedValue>
       <_SelfContainedValue Condition="'$(SelfContained)' != ''">$(SelfContained)</_SelfContainedValue>
     </PropertyGroup>
 
     <Exec Command='dotnet publish "$(WatchdogProjectPath)" -c $(Configuration) -r $(RuntimeIdentifier) --self-contained $(_SelfContainedValue) -p:PublishSingleFile=true -o "$(PublishDir)"'
+          ConsoleToMSBuild="true" />
+
+    <Exec Command='dotnet publish "$(WatchdogServiceProjectPath)" -c $(Configuration) -r $(RuntimeIdentifier) --self-contained $(_SelfContainedValue) -p:PublishSingleFile=true -o "$(PublishDir)"'
           ConsoleToMSBuild="true" />
   </Target>
 

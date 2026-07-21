@@ -106,6 +106,22 @@ public partial class PreviewDashboardViewModel : ObservableObject
         _openPreviews.Add(window);
     }
 
+    /// <summary>
+    /// Shows a preview of the WaterReminderWindow. Unlike the real reminder
+    /// (which auto-closes after 30 seconds), the preview stays open until the
+    /// user dismisses it — so devs can inspect the layout at their leisure.
+    /// </summary>
+    [RelayCommand]
+    private void PreviewWaterReminder()
+    {
+        var vm = new WaterReminderViewModel();
+        var window = new WaterReminderWindow();
+        window.DataContext = vm;
+        vm.RequestClose = () => window.Close();
+        window.Show();
+        _openPreviews.Add(window);
+    }
+
     [RelayCommand]
     private void PreviewUnlock()
     {

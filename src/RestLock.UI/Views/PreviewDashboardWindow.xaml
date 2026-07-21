@@ -19,7 +19,7 @@
         <!-- Title Bar -->
         <ui:TitleBar Grid.Row="0" Title="Preview Dashboard">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon />
+                <ui:ImageIcon Source="/Assets/app.ico"/>
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
@@ -99,6 +99,14 @@
                 <ui:Button Command="{Binding PreviewBreakReminderCommand}" 
                            Content="Break Reminder" 
                            Icon="Alert24"
+                           HorizontalAlignment="Stretch" 
+                           HorizontalContentAlignment="Left"
+                           Padding="14,10" 
+                           Margin="0,0,0,8"/>
+                
+                <ui:Button Command="{Binding PreviewWaterReminderCommand}" 
+                           Content="Water Reminder" 
+                           Icon="Beaker24"
                            HorizontalAlignment="Stretch" 
                            HorizontalContentAlignment="Left"
                            Padding="14,10" 

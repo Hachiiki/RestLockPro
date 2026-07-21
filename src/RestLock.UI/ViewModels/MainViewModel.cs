@@ -24,6 +24,10 @@ public class MainViewModel
     private readonly ITaskbarService _taskbarService;
     private readonly ISystemShutdownService _shutdownService;
 
+    // v1.1.0+: Used to check for updates and show the notification popup after
+    // the screen unlocks (in case the update check ran during lock).
+    private readonly RestLock.UI.Services.UpdateNotificationService _updateNotificationService;
+
     // Cached at construction time. OnTimeRemainingUpdated fires every second,
     // so resolving this from DI on each call was wasteful.
     private readonly RestLock.UI.Services.TrayIconManager _trayIconManager;
@@ -38,7 +42,8 @@ public class MainViewModel
         IMonitorDetector monitorDetector,
         IKeyboardInterceptor keyboardInterceptor,
         ITaskbarService taskbarService,
-        ISystemShutdownService shutdownService)
+        ISystemShutdownService shutdownService,
+        RestLock.UI.Services.UpdateNotificationService updateNotificationService)
     {
         _scheduler = scheduler;
         _lockStateManager = lockStateManager;
@@ -50,11 +55,13 @@ public class MainViewModel
         _keyboardInterceptor = keyboardInterceptor;
         _taskbarService = taskbarService;
         _shutdownService = shutdownService;
+        _updateNotificationService = updateNotificationService;
 
         _scheduler.WarningTriggered += OnWarningTriggered;
         _scheduler.LockTriggered += OnLockTriggered;
         _scheduler.UnlockTriggered += OnUnlockTriggered;
         _scheduler.BreakTriggered += OnBreakTriggered;
+        _scheduler.WaterTriggered += OnWaterTriggered;
         _scheduler.TimeRemainingUpdated += OnTimeRemainingUpdated;
     }
 
@@ -90,6 +97,35 @@ public class MainViewModel
             vm.RequestClose = () => window.Close();
             window.Show();
             vm.Start();
+        });
+    }
+
+    /// <summary>
+    /// Shows a non-blocking water reminder window. Unlike break/warning windows,
+    /// this is NOT modal and does NOT take focus — it's a gentle nudge to drink
+    /// water, not a hard interruption. The window auto-closes after 30 seconds.
+    /// </summary>
+    private void OnWaterTriggered()
+    {
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            // Don't stack water reminders — if one is already open, skip.
+            foreach (var w in Application.Current.Windows)
+            {
+                if (w is WaterReminderWindow) return;
+            }
+
+            var vm = new WaterReminderViewModel();
+            var window = new WaterReminderWindow
+            {
+                DataContext = vm
+            };
+            vm.RequestClose = () => window.Close();
+            window.Show();
+
+            // Auto-close after 30 seconds so the user doesn't have to dismiss it
+            // if they're busy or away from the keyboard.
+            _ = CloseWindowAfterDelayAsync(window, TimeSpan.FromSeconds(30));
         });
     }
 
@@ -161,6 +197,11 @@ public class MainViewModel
             _lockStateManager.DeactivateLock();
             CloseWindowsOfType<LockScreenWindow>();
             ShowUnlockMessage();
+
+            // v1.1.0+: After the screen unlocks, check if an update notification
+            // was suppressed during lock. If so, show it now so the user doesn't
+            // miss it. The Settings banner also shows the update info regardless.
+            _updateNotificationService.ShowNotificationIfNotLocked();
         });
     }
 
