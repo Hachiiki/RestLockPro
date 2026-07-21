@@ -6,11 +6,25 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.7" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.10" />
+    <!--
+      Explicit override of a transitive dependency to fix a known high-severity
+      vulnerability in SQLitePCLRaw.lib.e_sqlite3 2.1.11 and earlier
+      (GHSA-2m69-gcr7-jv3q). Microsoft.Data.Sqlite 10.0.10 pulls in the legacy
+      2.1.x line transitively; we override it with the modern 3.x bundle package,
+      which is the actively maintained version of SQLitePCLRaw.
+
+      The bundle_e_sqlite3 package includes BOTH the native SQLite library
+      AND the managed P/Invoke bindings — no need for separate
+      SQLitePCLRaw.core / SQLitePCLRaw.lib.e_sqlite3 / SQLitePCLRaw.provider.*
+      packages. NuGet's "nearest wins" rule means this direct reference
+      overrides the transitive 2.1.x one throughout the dependency graph.
+    -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.3" />
   </ItemGroup>
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>

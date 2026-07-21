@@ -5,22 +5,24 @@
     <ProjectReference Include="..\RestLock.Models\RestLock.Models.csproj" />
     <ProjectReference Include="..\RestLock.Services\RestLock.Services.csproj" />
     <ProjectReference Include="..\RestLock.Infrastructure\RestLock.Infrastructure.csproj" />
-    <ProjectReference Include="..\RestLock.Watchdog\RestLock.Watchdog.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.0" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.10" />
+    <PackageReference Include="Sentry" Version="6.7.0" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
   </ItemGroup>
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
 
     <Version>1.0.0</Version>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>

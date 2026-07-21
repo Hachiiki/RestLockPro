@@ -14,7 +14,7 @@
       belt-and-suspenders to guarantee no visible window in any scenario.
     -->
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
@@ -28,7 +28,7 @@
     <Company>RestLock</Company>
 
     <!--
-      Suppress the default app.manifest that .NET 8 generates for WinExe
+      Suppress the default app.manifest that .NET generates for WinExe
       projects. The watchdog does not need a manifest — it has no UI, no
       DPI awareness concerns, no UAC requirements, and no COM registration.
       This avoids a spurious `<appname>.manifest` file in the output dir.

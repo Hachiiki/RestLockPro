@@ -5,6 +5,7 @@ using RestLock.Infrastructure.DependencyInjection;
 using RestLock.Infrastructure.Logging;
 using RestLock.Storage;
 using RestLock.UI.ViewModels;
+using Sentry;
 using System.IO;
 using System.Windows;
 using System.Threading;
@@ -18,15 +19,27 @@ public partial class App : Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
-        // Global exception handlers to prevent silent crashes
+        // Initialize Sentry FIRST — before any other code can throw. This ensures
+        // crashes during DI setup, DB migration, or watchdog startup are captured.
+        // If Sentry isn't configured (no DSN), this is a safe no-op.
+        RestLock.UI.Services.SentryInitializer.Initialize();
+
+        // Global exception handlers — Sentry auto-captures these once initialized,
+        // but we also write to the local crash.log as a fallback (in case Sentry
+        // can't reach the network, or the user hasn't configured a DSN).
         AppDomain.CurrentDomain.UnhandledException += (s, args) =>
         {
             var ex = args.ExceptionObject as Exception;
             AppendCrashLog("FATAL", ex?.Message, ex?.StackTrace);
+            // SentrySdk.CaptureException is non-blocking — events are queued and sent
+            // on a background thread. The process may exit before flushing, so we
+            // call Flush to ensure delivery (blocks up to 2s).
+            try { SentrySdk.Flush(TimeSpan.FromSeconds(2)); } catch { }
         };
         this.DispatcherUnhandledException += (s, args) =>
         {
             AppendCrashLog("UI ERROR", args.Exception.Message, args.Exception.StackTrace);
+            try { SentrySdk.CaptureException(args.Exception); } catch { }
             args.Handled = true; // Prevent crash
         };
 
@@ -255,6 +268,12 @@ public partial class App : Application
         }
 
         _mutex?.ReleaseMutex();
+
+        // Flush any pending Sentry events before the process exits.
+        // Blocks up to 2 seconds — if Sentry can't deliver in that time,
+        // events are lost (acceptable trade-off vs hanging on shutdown).
+        try { SentrySdk.Flush(TimeSpan.FromSeconds(2)); } catch { }
+
         base.OnExit(e);
     }
 }

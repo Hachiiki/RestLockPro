@@ -6,13 +6,13 @@ This document outlines the design language, architectural patterns, and componen
 
 ## 1. Technology Stack
 
-The UI is built entirely on a modern, clean .NET 8 WPF stack:
+The UI is built entirely on a modern, clean .NET 10 WPF stack:
 
 | Layer | Technology |
 |---|---|
-| **Framework** | .NET 8.0 (`net8.0-windows`) |
+| **Framework** | .NET 10.0 (`net10.0-windows`) |
 | **UI Library** | `WPF-UI` (by lepo.co) v4.3.0 — Native Windows 11 Fluent controls, Mica backdrops, vector icons |
-| **Architecture** | MVVM via `CommunityToolkit.Mvvm` 8.2.2 |
+| **Architecture** | MVVM via `CommunityToolkit.Mvvm` 8.4.2 |
 | **DI** | `Microsoft.Extensions.Hosting` for loose coupling and testable UI code |
 
 ---

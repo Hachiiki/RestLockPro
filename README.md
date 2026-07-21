@@ -4,12 +4,18 @@ A WPF desktop application for managing screen locking with scheduled rest remind
 
 ## Tech Stack
 
-- **Framework:** .NET 8 (WPF)
-- **Language:** C# with nullable reference types
-- **Database:** SQLite
+- **Framework:** .NET 10 (WPF)
+- **Language:** C# 14 with nullable reference types
+- **Database:** SQLite (via Microsoft.Data.Sqlite 10.x)
 - **Logging:** Serilog
-- **MVVM:** CommunityToolkit.Mvvm
-- **Testing:** xUnit + Moq
+- **MVVM:** CommunityToolkit.Mvvm 8.4.2
+- **UI:** WPF-UI 4.3.0 (Windows 11 Fluent Design)
+- **Crash Reporting:** Sentry 6.7.0
+
+## Legal
+
+- **License:** MIT — see [LICENSE](LICENSE)
+- **Privacy Policy:** see [PRIVACY.md](PRIVACY.md)
 
 ## Project Structure
 
@@ -21,9 +27,17 @@ src/
   RestLock.Services/         - Business services
   RestLock.Infrastructure/   - DI, hosting, logging
   RestLock.UI/               - WPF application
-tests/
-  RestLock.Tests/            - Unit tests
+  RestLock.Watchdog/         - Anti-kill watchdog process
 ```
+
+## Prerequisites
+
+- **.NET 10 SDK** (version 10.0.100 or later)
+  - Download from https://dotnet.microsoft.com/download/dotnet/10.0
+  - Verify with `dotnet --list-sdks`
+- **Windows 10** (build 10240+) or **Windows 11** (recommended for Mica backdrop support)
+- The repo includes a `global.json` that pins the SDK to `10.0.x` with
+  `rollForward: latestFeature`, so any 10.0.1xx or 10.0.2xx SDK will be accepted.
 
 ## Build
 
@@ -31,57 +45,19 @@ tests/
 dotnet build RestLock.sln
 ```
 
-## Test
+## Publish (single-file, self-contained)
 
+Debug:
 ```
-dotnet test RestLock.sln
+dotnet publish src/RestLock.UI/RestLock.UI.csproj -c Debug -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\out\Debug
 ```
 
----
+Release:
+```
+dotnet publish src/RestLock.UI/RestLock.UI.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o .\out\RestLock
+```
 
-## TODO: Upgrade to .NET 10
-
-### Step 1 — Install .NET 10 SDK
-- [ ] Download and install the .NET 10 SDK from https://dotnet.microsoft.com/download/dotnet/10.0
-- [ ] Verify installation with `dotnet --list-sdks`
-
-### Step 2 — Add global.json
-- [ ] Create a `global.json` at the repo root to pin the .NET 10 SDK version:
-  ```json
-  {
-    "sdk": {
-      "version": "10.0.100",
-      "rollForward": "latestFeature"
-    }
-  }
-  ```
-
-### Step 3 — Update Target Frameworks
-- [ ] `src/RestLock.Models/RestLock.Models.csproj` — change `net8.0` to `net10.0`
-- [ ] `src/RestLock.Core/RestLock.Core.csproj` — change `net8.0` to `net10.0`
-- [ ] `src/RestLock.Storage/RestLock.Storage.csproj` — change `net8.0` to `net10.0`
-- [ ] `src/RestLock.Services/RestLock.Services.csproj` — change `net8.0-windows` to `net10.0-windows`
-- [ ] `src/RestLock.Infrastructure/RestLock.Infrastructure.csproj` — change `net8.0-windows` to `net10.0-windows`
-- [ ] `src/RestLock.UI/RestLock.UI.csproj` — change `net8.0-windows` to `net10.0-windows`
-- [ ] `tests/RestLock.Tests/RestLock.Tests.csproj` — change `net8.0` to `net10.0`
-
-### Step 4 — Update NuGet Packages
-- [ ] `Microsoft.Data.Sqlite` 8.0.7 → latest 10.x
-- [ ] `Microsoft.Extensions.DependencyInjection` 8.0.0 → latest 10.x
-- [ ] `Microsoft.Extensions.Hosting` 8.0.0 → latest 10.x
-- [ ] `Serilog.Extensions.Hosting` 8.0.0 → latest compatible
-- [ ] `Serilog.Sinks.File` 6.0.0 → latest compatible
-- [ ] `CommunityToolkit.Mvvm` 8.2.2 → latest compatible
-- [ ] `xunit` 2.5.3 → latest
-- [ ] `Moq` 4.20.70 → latest
-- [ ] `coverlet.collector` 6.0.0 → latest
-
-### Step 5 — Build and Fix
-- [ ] Run `dotnet build RestLock.sln` and resolve any breaking changes
-- [ ] Run `dotnet test RestLock.sln` and ensure all tests pass
-- [ ] Review .NET 10 breaking changes: https://learn.microsoft.com/en-us/dotnet/core/compatibility/10.0
-
-### Step 6 — Verify
-- [ ] Confirm the app launches and locks the screen correctly
-- [ ] Confirm SQLite data persistence still works
-- [ ] Confirm logging (Serilog) writes to file as expected
+The publish step automatically builds and copies `RestLock.Watchdog.exe` to the
+same output directory (see the `PublishWatchdogAlongsideMain` MSBuild target in
+`RestLock.UI.csproj`). Both `RestLock.UI.exe` and `RestLock.Watchdog.exe` are
+required for the mutual-watchdog protection to work.

@@ -1,0 +1,27 @@
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'DESIGN.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'RestLock.sln', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.Core/RestLock.Core.csproj', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.Infrastructure/RestLock.Infrastructure.csproj', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.Models/RestLock.Models.csproj', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.Services/RestLock.Services.csproj', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.Storage/RestLock.Storage.csproj', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.UI/App.xaml.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.UI/RestLock.UI.csproj', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.UI/Services/TrayIconManager.cs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/RestLock.Watchdog/RestLock.Watchdog.csproj', LF will be replaced by CRLF the next time Git touches it
+ .gitignore                                         |   5 [32m+[m
+ DESIGN.md                                          |   6 [32m+[m[31m-[m
+ README.md                                          |  88 [32m+++++++[m[31m-----------[m
+ RestLock.sln                                       | 101 [32m++++++++++[m[31m-----------[m
+ src/RestLock.Core/RestLock.Core.csproj             |   2 [32m+[m[31m-[m
+ .../RestLock.Infrastructure.csproj                 |  10 [32m+[m[31m-[m
+ src/RestLock.Models/RestLock.Models.csproj         |   2 [32m+[m[31m-[m
+ src/RestLock.Services/RestLock.Services.csproj     |   2 [32m+[m[31m-[m
+ src/RestLock.Storage/RestLock.Storage.csproj       |  18 [32m+++[m[31m-[m
+ src/RestLock.UI/App.xaml.cs                        |  21 [32m++++[m[31m-[m
+ src/RestLock.UI/RestLock.UI.csproj                 |  10 [32m+[m[31m-[m
+ src/RestLock.UI/Services/TrayIconManager.cs        |  63 [32m++++++++++[m[31m---[m
+ src/RestLock.Watchdog/RestLock.Watchdog.csproj     |   4 [32m+[m[31m-[m
+ 13 files changed, 188 insertions(+), 144 deletions(-)

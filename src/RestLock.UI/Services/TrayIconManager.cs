@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -24,16 +25,19 @@ public class TrayIconManager : IDisposable
     public void Initialize()
     {
         var components = new System.ComponentModel.Container();
-        
+
         _notifyIcon = new NotifyIcon(components)
         {
-            Icon = SystemIcons.Shield, // Consider replacing with your own .ico file
+            // Load the embedded app.ico from the assembly's resources (set via
+            // <ApplicationIcon>Assets\app.ico</ApplicationIcon> in RestLock.UI.csproj).
+            // Falls back to SystemIcons.Shield if the embedded icon is missing.
+            Icon = LoadEmbeddedAppIcon() ?? SystemIcons.Shield,
             Text = "RestLock - Monitoring Schedule",
             Visible = true
         };
-        
+
         _notifyIcon.DoubleClick += (s, e) => OpenSettings();
-        
+
         _notifyIcon.MouseUp += (s, e) =>
         {
             if (e.Button == MouseButtons.Right)
@@ -41,6 +45,31 @@ public class TrayIconManager : IDisposable
                 ShowModernContextMenu();
             }
         };
+    }
+
+    /// <summary>
+    /// Loads the app icon from the running EXE's Win32 resources.
+    /// This works because <c>&lt;ApplicationIcon&gt;Assets\app.ico&lt;/ApplicationIcon&gt;</c>
+    /// in RestLock.UI.csproj embeds the .ico into the EXE's resource section.
+    /// Returns null if extraction fails (caller falls back to a system icon).
+    /// </summary>
+    private static Icon? LoadEmbeddedAppIcon()
+    {
+        try
+        {
+            // Environment.ProcessPath is the path to the current exe (.NET 6+).
+            // Icon.ExtractAssociatedIcon reads the Win32 icon resource embedded
+            // by <ApplicationIcon> — returns a 32x32 icon suitable for the tray.
+            var exePath = Environment.ProcessPath;
+            if (string.IsNullOrEmpty(exePath)) return null;
+
+            return Icon.ExtractAssociatedIcon(exePath);
+        }
+        catch
+        {
+            // Best effort — never crash the tray icon over an icon load failure.
+            return null;
+        }
     }
 
     private void ShowModernContextMenu()
@@ -90,19 +119,26 @@ public class TrayIconManager : IDisposable
             };
             previewItem.Click += (s, e) => OpenPreviewDashboard();
             menu.Items.Add(previewItem);
-#endif
 
             menu.Items.Add(new Separator());
 
-            // 3. Quit Item
-            var quitItem = new System.Windows.Controls.MenuItem 
-            { 
-                Header = "Quit", 
-                Icon = new SymbolIcon 
-                { 
-                    Symbol = SymbolRegular.Dismiss24, 
+            // 3. Quit Item — DEBUG ONLY.
+            // In Release builds, there is intentionally NO "Quit" option in the
+            // tray menu. This is by design: RestLock is meant to enforce rest
+            // schedules, and a "Quit" button would let users bypass the lock.
+            // End users can still exit via:
+            //   - Uninstalling the app (the installer taskkills both processes)
+            //   - Killing both RestLock.UI.exe AND RestLock.Watchdog.exe in
+            //     Task Manager within 2 seconds (before the watchdog respawns)
+            // Developers get the Quit item in Debug builds for easy testing.
+            var quitItem = new System.Windows.Controls.MenuItem
+            {
+                Header = "Quit (Debug)",
+                Icon = new SymbolIcon
+                {
+                    Symbol = SymbolRegular.Dismiss24,
                     Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 82, 82))
-                } 
+                }
             };
             quitItem.Click += (s, e) =>
             {
@@ -112,6 +148,7 @@ public class TrayIconManager : IDisposable
                 });
             };
             menu.Items.Add(quitItem);
+#endif
 
             // Display the menu at the current mouse position
             menu.Placement = PlacementMode.MousePoint;
