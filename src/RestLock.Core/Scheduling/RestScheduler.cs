@@ -27,6 +27,13 @@ public class RestScheduler : IScheduler
 
     public int SnoozeUsesRemaining => _usesRemaining;
 
+    /// <summary>
+    /// The current warning level. v1.1.1+: Exposed publicly so the UI can
+    /// disable the Quit button (when ≥ FirstWarning) and the Pause menu item
+    /// (when ≥ SecondWarning).
+    /// </summary>
+    public WarningLevel CurrentWarningLevel => _currentWarningLevel;
+
     public RestScheduler(ITimeProvider timeProvider, ISettingsRepository settingsRepository)
     {
         _timeProvider = timeProvider;

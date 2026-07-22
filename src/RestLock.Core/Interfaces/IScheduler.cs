@@ -17,4 +17,11 @@ public interface IScheduler
 
     int SnoozeUsesRemaining { get; }
     void SnoozeWarning();
+
+    /// <summary>
+    /// The current warning level (None, FirstWarning, SecondWarning, FinalCountdown).
+    /// v1.1.1+: Used by the UI to disable the Quit button (when ≥ FirstWarning)
+    /// and the Pause menu item (when ≥ SecondWarning).
+    /// </summary>
+    WarningLevel CurrentWarningLevel { get; }
 }

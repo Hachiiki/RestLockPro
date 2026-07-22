@@ -37,10 +37,18 @@ public class Worker : BackgroundService
 
     /// <summary>
     /// Poll interval — how often the service checks if RestLock.UI.exe is running.
-    /// 5 seconds balances responsiveness (user doesn't wait long for restart)
-    /// against resource usage (each poll is a Process.GetProcessesByName call).
+    ///
+    /// v1.1.1: Reduced from 5 seconds to 1 second. The 5-second gap was too long —
+    /// a user could kill the UI, then kill the watchdog, then kill the service within
+    /// the 5-second window before the service noticed the UI was missing. With a
+    /// 1-second poll, the service detects a missing UI and relaunches it within
+    /// ~1 second, giving the user almost no time to also stop the service.
+    ///
+    /// Trade-off: higher CPU usage from Process.GetProcessesByName every second.
+    /// This is negligible (sub-millisecond) — the call is fast and the service
+    /// does nothing else.
     /// </summary>
-    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {

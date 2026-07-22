@@ -421,6 +421,7 @@
             <ui:Button Grid.Column="1" Content="Import" Command="{Binding ImportSettingsCommand}" Appearance="Secondary" Height="44" Margin="0,0,8,0" Width="100"/>
             <ui:Button Grid.Column="2" Content="Quit RestLock"
                        Command="{Binding QuitCommand}"
+                       IsEnabled="{Binding CanQuit}"
                        Appearance="Danger"
                        Height="44"
                        FontSize="14"
