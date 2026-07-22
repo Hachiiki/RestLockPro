@@ -361,7 +361,7 @@
                         <DockPanel Margin="0,0,0,16">
                             <ui:SymbolIcon Symbol="History24" FontSize="20" Margin="0,0,10,0"/>
                             <TextBlock Text="Update Log" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <TextBlock Text="{Binding InstalledVersion, Mode=OneWay, StringFormat='Installed: v{0}'}"
+                            <TextBlock Text="{Binding InstalledVersion, StringFormat='Installed: v{0}', Mode=OneWay}"
                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                        FontSize="12" VerticalAlignment="Center"
                                        HorizontalAlignment="Right" DockPanel.Dock="Right"/>

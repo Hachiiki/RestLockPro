@@ -69,6 +69,13 @@ ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
 
+; v1.1.0+: CloseApplications=force tells Inno Setup to automatically close any
+; running applications that are using files in the install directory. This is
+; important for v1.1.0 → v1.2.0+ upgrades (same install directory). For the
+; v1.0.0 → v1.1.0 migration, we handle process killing manually in [Code]
+; because v1.0.0 is in a different directory.
+CloseApplications=force
+
 ; Misc UI
 WizardStyle=modern
 ShowLanguageDialog=no
@@ -140,10 +147,109 @@ Filename: "taskkill"; Parameters: "/F /IM {#MyAppExeName}"; Flags: runhidden; Ru
 ;     Flags: uninsdeletevalue
 
 [Code]
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper: Finds the v1.0.0 uninstaller by scanning C:\Users\*\AppData\Local\RestLock\
+//
+// Why we can't use the registry: when the v1.1.0 installer runs with
+// PrivilegesRequired=admin, Windows UAC elevates the process to the admin
+// account. HKCU then refers to the ADMIN's registry hive, not the original
+// user's. The v1.0.0 uninstall entry lives in the original user's HKCU, so
+// RegQueryStringValue(HKCU, ...) returns false.
+//
+// Filesystem scan is more reliable: we enumerate all user profile directories
+// under C:\Users\ and check each one for AppData\Local\RestLock\unins000.exe.
+// This works regardless of which user installed v1.0.0 or which admin is
+// running the v1.1.0 installer.
+// ─────────────────────────────────────────────────────────────────────────────
+function FindV100Uninstaller(var UninstallPath: String): Boolean;
+var
+  UsersDir: String;
+  FindRec: TFindRec;
+  CandidatePath: String;
+begin
+  Result := False;
+  UsersDir := ExpandConstant('{sd}\Users');  // C:\Users
+  if not DirExists(UsersDir) then Exit;
+
+  if FindFirst(UsersDir + '\*', FindRec) then
+  begin
+    try
+      repeat
+        // Skip '.', '..', and system folders like 'Public', 'Default', 'All Users'
+        if (FindRec.Name = '.') or (FindRec.Name = '..') then Continue;
+        if (FindRec.Name = 'Public') or (FindRec.Name = 'Default') or
+           (FindRec.Name = 'Default User') or (FindRec.Name = 'All Users') then Continue;
+        if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) = 0 then Continue;
+
+        CandidatePath := UsersDir + '\' + FindRec.Name + '\AppData\Local\RestLock\unins000.exe';
+        if FileExists(CandidatePath) then
+        begin
+          UninstallPath := CandidatePath;
+          Result := True;
+          // Return the first match — there should only be one v1.0.0 install per machine
+          Break;
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper: Kills all RestLock processes with a retry loop.
+//
+// v1.0.0's watchdog restarts the UI within milliseconds of the UI being killed.
+// A single taskkill is not enough — we need to kill the watchdog FIRST, then
+// the UI, then check if either resurrected, and repeat until both stay dead.
+//
+// Returns True if both processes are dead after the loop, False if they're
+// still running after maxAttempts attempts.
+// ─────────────────────────────────────────────────────────────────────────────
+function KillRestLockProcesses: Boolean;
+var
+  ResultCode: Integer;
+  Attempt: Integer;
+  MaxAttempts: Integer;
+begin
+  Result := True;
+  MaxAttempts := 5;
+
+  for Attempt := 1 to MaxAttempts do
+  begin
+    // Kill the watchdog FIRST — so it can't restart the UI.
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM RestLock.Watchdog.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    // Then kill the UI.
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM RestLock.UI.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    // Brief wait for processes to fully exit and release file locks.
+    Sleep(500);
+
+    // Check if either process is still running (or was restarted by the watchdog).
+    // Using tasklist with a filter — exit code 0 means the process was found.
+    if (Exec(ExpandConstant('{sys}\tasklist.exe'), '/FI "IMAGENAME eq RestLock.UI.exe"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0)) or
+       (Exec(ExpandConstant('{sys}\tasklist.exe'), '/FI "IMAGENAME eq RestLock.Watchdog.exe"', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0)) then
+    begin
+      // At least one process is still running — retry.
+      Log(Format('KillRestLockProcesses: attempt %d — processes still running, retrying...', [Attempt]));
+      if Attempt = MaxAttempts then
+      begin
+        Result := False;
+        Log('KillRestLockProcesses: max attempts reached — processes still running');
+      end;
+    end
+    else
+    begin
+      // Both processes are dead — success.
+      Log(Format('KillRestLockProcesses: attempt %d — both processes killed successfully', [Attempt]));
+      Exit;
+    end;
+  end;
+end;
+
 function InitializeSetup(): Boolean;
 var
   ResultCode: Integer;
-  v100UninstallString: String;
+  v100UninstallPath: String;
 begin
   Result := True;
 
@@ -153,18 +259,18 @@ begin
   // a Windows Service. The two install locations are incompatible — we must
   // uninstall v1.0.0 first.
   //
-  // Detection: v1.0.0's uninstall registry entry is in HKCU (because it used
-  // PrivilegesRequired=lowest). v1.1.0's entry will be in HKLM (admin install).
-  // So checking HKCU for our AppId reliably identifies a v1.0.0 install.
+  // Detection: scan C:\Users\*\AppData\Local\RestLock\unins000.exe.
+  // We can't use the registry because PrivilegesRequired=admin makes HKCU
+  // refer to the admin's hive, not the original user's hive where v1.0.0's
+  // uninstall entry lives.
 
-  if RegQueryStringValue(HKCU,
-      'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}',
-      'UninstallString', v100UninstallString) then
+  if FindV100Uninstaller(v100UninstallPath) then
   begin
     // v1.0.0 detected. Ask the user before uninstalling.
     if MsgBox('An older version of RestLock (v1.0.0) was detected in your user profile.'#13#10#13#10 +
               'RestLock v1.1.0 installs to Program Files and adds a Windows Service for boot-time protection. ' +
               'Your settings, schedule, and lock session history will be preserved.'#13#10#13#10 +
+              'If RestLock is currently running, it will be closed automatically.'#13#10#13#10 +
               'The installer will now uninstall v1.0.0 and then install v1.1.0. Continue?',
               mbConfirmation, MB_YESNO) = IDNO then
     begin
@@ -173,18 +279,27 @@ begin
     end;
 
     // Kill any running RestLock processes BEFORE running the v1.0.0 uninstaller.
-    // Without this, the v1.0.0 watchdog might restart RestLock.UI.exe during the
-    // brief window between the uninstaller killing the watchdog and killing the
-    // UI — causing file-in-use errors when the uninstaller tries to delete exes.
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM RestLock.Watchdog.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM RestLock.UI.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Sleep(1000);
+    // Uses a retry loop because the v1.0.0 watchdog restarts the UI within
+    // milliseconds — a single taskkill is not enough.
+    if not KillRestLockProcesses then
+    begin
+      // After 5 attempts, processes are still running. Ask the user to close
+      // them manually before continuing.
+      if MsgBox('Could not automatically close RestLock after 5 attempts.'#13#10#13#10 +
+                'Please close RestLock and the watchdog process via Task Manager, ' +
+                'then click OK to continue.'#13#10#13#10 +
+                'Continue with the installation?',
+                mbError, MB_YESNO) = IDNO then
+      begin
+        Result := False;
+        Exit;
+      end;
+      // Try one more time after the user clicked OK.
+      KillRestLockProcesses;
+    end;
 
     // Run the v1.0.0 uninstaller silently.
-    // RemoveQuotes strips the surrounding double-quotes that Inno Setup stores
-    // in the registry, giving us the bare exe path for Exec.
-    v100UninstallString := RemoveQuotes(v100UninstallString);
-    if not Exec(v100UninstallString, '/SILENT /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    if not Exec(v100UninstallPath, '/SILENT /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
     begin
       // Uninstall failed — ask the user if they want to continue anyway.
       if MsgBox('Failed to automatically uninstall v1.0.0 (exit code: ' + IntToStr(ResultCode) + ').'#13#10#13#10 +
@@ -204,15 +319,30 @@ begin
   end;
 end;
 
+// ─────────────────────────────────────────────────────────────────────────────
+// PrepareToInstall: runs AFTER the user clicks "Install" but BEFORE files are
+// copied. This is the last chance to kill any remaining processes.
+//
+// This handles two scenarios:
+//   1. v1.0.0 processes that resurrected after InitializeSetup killed them
+//   2. v1.1.0 processes that are running during a v1.1.0 → v1.2.0 upgrade
+// ─────────────────────────────────────────────────────────────────────────────
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  // Final process kill check before file copying starts.
+  KillRestLockProcesses;
+end;
+
 function GetUninstallString(): String;
 var
   sUnInstPath: String;
   sUnInstallString: String;
 begin
-  sUnInstPath := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}';
+  // IMPORTANT: Inno Setup appends "_is1" to the AppId for the uninstall key.
+  sUnInstPath := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#emit SetupSetting("AppId")}_is1';
   sUnInstallString := '';
-  // v1.1.0+ installs to HKLM (admin). Also check HKCU as a fallback (e.g.,
-  // if a previous v1.1.0 install was somehow registered per-user).
+  // v1.1.0+ installs to HKLM (admin). Also check HKCU as a fallback.
   if not RegQueryStringValue(HKLM, sUnInstPath, 'UninstallString', sUnInstallString) then
     RegQueryStringValue(HKCU, sUnInstPath, 'UninstallString', sUnInstallString);
   Result := sUnInstallString;
