@@ -115,19 +115,21 @@ public partial class App : Application
 
             // Auto-update check (v1.1.0+): uses UpdateNotificationService instead of
             // the old static AutoUpdateService. The new service:
-            //   1. Checks GitHub for the latest release
+            //   1. Checks GitHub for the latest release (with retry on network failure)
             //   2. If newer, stores the version + URL (for the Settings banner)
             //   3. Shows the popup ONLY if the screen is not locked
             //   4. After unlock, MainViewModel calls ShowNotificationIfNotLocked()
             //      again so the user sees the popup they missed during lock.
             // 3s delay so we don't slow down startup or hammer GitHub during boot.
+            // Uses CheckWithRetryAsync (not CheckAsync) so the check retries if
+            // Wi-Fi hasn't connected yet at boot.
             var updateService = _host.Services.GetRequiredService<RestLock.UI.Services.UpdateNotificationService>();
             _ = Task.Run(async () =>
             {
                 try
                 {
                     await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
-                    await updateService.CheckAsync().ConfigureAwait(false);
+                    await updateService.CheckWithRetryAsync().ConfigureAwait(false);
                 }
                 catch { }
             });
