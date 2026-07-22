@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.1.1] — 2026-07-22
+
+### Fixed
+
+- 🐕 **Service auto-restart on kill** — the Windows Service now automatically restarts if killed via Task Manager. Configured via `sc.exe failure` recovery actions: 1st failure restarts after 10s, 2nd after 30s, subsequent after 60s. The only way to permanently stop the service is `sc.exe delete` or `sc.exe config start= disabled` (both require admin rights).
+- ⚡ **Faster service polling** — reduced the service's poll interval from 5 seconds to 1 second. The previous 5-second window gave users enough time to kill the UI AND the service before the service could restart the UI. With 1-second polling, the UI is restarted almost instantly after being killed.
+- 🪟 **App icon on all exes** — `RestLock.Watchdog.exe` and `RestLock.WatchdogService.exe` now show the RestLock app icon in Task Manager and Process Explorer, instead of the generic Windows exe icon.
+- 🚫 **Quit button disabled during 10-min warning** — once the 10-minute warning fires, the "Quit RestLock" button in Settings is disabled. This prevents users from quitting to bypass the lock at the last minute.
+- 🚫 **Pause disabled during 5-min warning** — once the 5-minute warning fires, the "Pause for 2 Hours" tray menu item is disabled and shows "(locked)". It's too late to pause once you're within 5 minutes of lock.
+
+### Changed
+
+- **Service recovery configuration** — the installer now configures Windows Service recovery actions (`sc.exe failure` + `sc.exe failureflag on`) so the service auto-restarts on any stop event (crash, kill, manual stop).
+- **Scheduler exposes `CurrentWarningLevel`** — the `IScheduler` interface now has a `CurrentWarningLevel` property so the UI can check the current warning state and disable buttons accordingly.
+
+---
+
 ## [1.1.0] — 2026-07-21
 
 ### Added
@@ -85,5 +102,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+[1.1.1]: https://github.com/Hachiiki/RestLockPro/releases/tag/v1.1.1
 [1.1.0]: https://github.com/Hachiiki/RestLockPro/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Hachiiki/RestLockPro/releases/tag/v1.0.0

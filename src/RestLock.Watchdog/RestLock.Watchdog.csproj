@@ -27,6 +27,10 @@
     <Product>RestLock Watchdog</Product>
     <Company>RestLock</Company>
 
+    <!-- v1.1.1: Embed the app icon so Task Manager / Process Explorer shows
+         the RestLock icon instead of the generic Windows exe icon. -->
+    <ApplicationIcon>..\RestLock.UI\Assets\app.ico</ApplicationIcon>
+
     <!--
       Suppress the default app.manifest that .NET generates for WinExe
       projects. The watchdog does not need a manifest — it has no UI, no

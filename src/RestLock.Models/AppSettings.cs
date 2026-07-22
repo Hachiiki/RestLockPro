@@ -9,7 +9,7 @@ public enum UsageMode
 
 public class AppSettings
 {
-    public string ApplicationVersion { get; set; } = "1.1.0";
+    public string ApplicationVersion { get; set; } = "1.1.1";
     public ScheduleSet Schedule { get; set; } = new ScheduleSet();
     public DailySchedule WeekdaySchedule { get; set; } = new DailySchedule(new TimeOnly(22, 0), new TimeOnly(7, 0));
     public DailySchedule WeekendSchedule { get; set; } = new DailySchedule(new TimeOnly(22, 0), new TimeOnly(7, 0));

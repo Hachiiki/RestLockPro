@@ -10,6 +10,10 @@
     <Product>RestLock Watchdog Service</Product>
     <Company>RestLock</Company>
 
+    <!-- v1.1.1: Embed the app icon so Task Manager / Process Explorer / services.msc
+         shows the RestLock icon instead of the generic Windows exe icon. -->
+    <ApplicationIcon>..\RestLock.UI\Assets\app.ico</ApplicationIcon>
+
     <!--
       NoWin32Manifest: the service runs as SYSTEM and doesn't need a manifest.
       This avoids a spurious .manifest file in the output directory.

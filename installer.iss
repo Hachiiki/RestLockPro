@@ -18,7 +18,7 @@
 ; ─────────────────────────────────────────────────────────────────────────────
 
 #define MyAppName "RestLock"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppPublisher "RestLock"
 #define MyAppURL "https://github.com/Hachiiki/RestLockPro"
 #define MyAppExeName "RestLock.UI.exe"
@@ -112,6 +112,23 @@ Name: "{commondesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: 
 ; it starts at boot. The space after each "=" is required by sc.exe syntax.
 Filename: "{sys}\sc.exe"; Parameters: "create {#MyAppServiceName} binPath= ""{app}\{#MyAppServiceExeName}"" start= auto DisplayName= ""RestLock Watchdog"""; Flags: runhidden
 Filename: "{sys}\sc.exe"; Parameters: "description {#MyAppServiceName} ""Monitors and restarts RestLock.UI.exe if it is killed or crashes. Runs as SYSTEM for boot-time protection."""; Flags: runhidden
+
+; v1.1.1: Configure service recovery actions. If the service stops (whether
+; crashed, killed, or manually stopped via services.msc), Windows will
+; automatically restart it:
+;   • 1st failure: restart after 10 seconds
+;   • 2nd failure: restart after 30 seconds
+;   • Subsequent failures: restart after 60 seconds
+;   • Reset failure counter after 1 day of successful running
+; This makes it MUCH harder for a user to permanently stop the service — even
+; if they stop it via Task Manager, it will come back within 10-60 seconds.
+; The only way to permanently stop it is to delete the service (sc.exe delete)
+; or disable it (sc.exe config start= disabled), both of which require admin rights.
+Filename: "{sys}\sc.exe"; Parameters: "failure {#MyAppServiceName} reset= 86400 actions= restart/10000/restart/30000/restart/60000"; Flags: runhidden
+; v1.1.1: Also set the failure flag — this tells Windows to treat the recovery
+; actions as "always restart", not just on the first N failures.
+Filename: "{sys}\sc.exe"; Parameters: "failureflag {#MyAppServiceName} on"; Flags: runhidden
+
 Filename: "{sys}\sc.exe"; Parameters: "start {#MyAppServiceName}"; Flags: runhidden
 
 ; Launch the app after install (optional — user can uncheck)

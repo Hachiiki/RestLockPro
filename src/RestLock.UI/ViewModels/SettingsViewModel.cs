@@ -96,6 +96,14 @@ public partial class SettingsViewModel : ObservableObject
     // can show a banner prompting the user to download the latest version.
     private readonly RestLock.UI.Services.UpdateNotificationService _updateNotificationService;
 
+    /// <summary>
+    /// v1.1.1+: True if the Quit button should be enabled. Disabled once the
+    /// 10-minute warning (FirstWarning) fires — once you're within 10 minutes
+    /// of lock, you can't quit to bypass the lock.
+    /// </summary>
+    [ObservableProperty]
+    private bool _canQuit = true;
+
     public DailyScheduleViewModel Weekday { get; } = new("Weekday");
     public DailyScheduleViewModel Weekend { get; } = new("Weekend");
     public ObservableCollection<DailyScheduleViewModel> Overrides { get; } = new();
@@ -131,6 +139,17 @@ public partial class SettingsViewModel : ObservableObject
     /// bumping the version — it should match CHANGELOG.md in the repo.
     /// </summary>
     public string ChangelogText { get; } =
+        "v1.1.1 — 2026-07-22\n\n" +
+
+        "FIXED\n" +
+        "  • Service auto-restart on kill — if the user kills the Windows Service\n" +
+        "    via Task Manager, it now auto-restarts within 10-60 seconds\n" +
+        "  • Faster service polling — reduced from 5s to 1s, so the UI is\n" +
+        "    restarted almost instantly after being killed\n" +
+        "  • App icon now shows on all exes (Watchdog + Service) in Task Manager\n" +
+        "  • Quit button disabled during 10-min warning — can't quit to bypass lock\n" +
+        "  • Pause disabled during 5-min warning — too late to pause near lock\n\n" +
+
         "v1.1.0 — 2026-07-21\n\n" +
 
         "ADDED\n" +
@@ -200,8 +219,40 @@ public partial class SettingsViewModel : ObservableObject
         _startupRegistrar = startupRegistrar;
         _updateNotificationService = updateNotificationService;
 
+        // v1.1.1+: Subscribe to warning events so we can disable the Quit
+        // button when the 10-minute warning fires. The user can't quit once
+        // they're within 10 minutes of lock — that would let them bypass
+        // the lock by quitting just before it triggers.
+        _scheduler.WarningTriggered += OnWarningTriggered;
+
+        // Set initial state based on the current warning level (in case the
+        // Settings window is opened while a warning is already active).
+        UpdateCanQuit();
+
         Reload();
         LoadStatistics();
+    }
+
+    /// <summary>
+    /// v1.1.1+: Called when the scheduler fires a warning event. Updates
+    /// CanQuit so the Quit button disables when the 10-minute warning fires.
+    /// </summary>
+    private void OnWarningTriggered(WarningLevel level)
+    {
+        // Marshal to the UI thread — the scheduler runs on a background thread.
+        System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
+        {
+            UpdateCanQuit();
+        });
+    }
+
+    /// <summary>
+    /// v1.1.1+: Updates CanQuit based on the scheduler's current warning level.
+    /// Quit is disabled when ≥ FirstWarning (10-minute warning).
+    /// </summary>
+    private void UpdateCanQuit()
+    {
+        CanQuit = _scheduler.CurrentWarningLevel < WarningLevel.FirstWarning;
     }
 
     private void Reload()

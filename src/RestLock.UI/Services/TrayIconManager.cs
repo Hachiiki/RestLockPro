@@ -7,6 +7,8 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Forms;
 using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
+using RestLock.Core.Interfaces;
+using RestLock.Models;
 using RestLock.UI.ViewModels;
 using Wpf.Ui.Controls;
 
@@ -16,10 +18,12 @@ public class TrayIconManager : IDisposable
 {
     private NotifyIcon? _notifyIcon;
     private readonly IServiceProvider _serviceProvider;
+    private readonly IScheduler _scheduler;
 
-    public TrayIconManager(IServiceProvider serviceProvider)
+    public TrayIconManager(IServiceProvider serviceProvider, IScheduler scheduler)
     {
         _serviceProvider = serviceProvider;
+        _scheduler = scheduler;
     }
 
     public void Initialize()
@@ -99,7 +103,18 @@ public class TrayIconManager : IDisposable
                 Header = $"Pause for 2 Hours ({settings.WeeklyPausesUsed}/2 used)", 
                 Icon = new SymbolIcon { Symbol = SymbolRegular.Pause24 } 
             };
+            // Disable if weekly limit reached
             if (settings.WeeklyPausesUsed >= 2) pauseItem.IsEnabled = false;
+
+            // v1.1.1: Disable pause once the 5-minute warning (SecondWarning)
+            // has fired. Once you're within 5 minutes of lock, it's too late
+            // to pause — the user should wrap up and prepare for the lock.
+            if (_scheduler.CurrentWarningLevel >= WarningLevel.SecondWarning)
+            {
+                pauseItem.IsEnabled = false;
+                pauseItem.Header += " (locked)";
+            }
+
             pauseItem.Click += (s, e) =>
             {
                 settings.PausedUntil = DateTime.Now.AddHours(2);
