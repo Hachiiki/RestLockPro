@@ -4,7 +4,7 @@ A WPF desktop application for managing screen locking with scheduled rest remind
 
 ## Download
 
-Latest release: **RestLock v1.1.0** → [Download](https://github.com/Hachiiki/RestLockPro/releases)
+Latest release: **RestLock v1.1.1** → [Download](https://github.com/Hachiiki/RestLockPro/releases)
 
 ## Features
 
